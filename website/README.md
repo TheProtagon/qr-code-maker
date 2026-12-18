@@ -1,0 +1,37 @@
+# QR code maker: website
+
+The browser version of the desktop app in `../Local/`. Same look, same features, no Python and no server code:
+everything runs in the visitor's browser and nothing is uploaded.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html`, `style.css` | The interface, copied from `Local/ui/`. The window became a centered card, 780 px wide. |
+| `qr.js` | All QR logic (`window.QRCore`): a port of `Local/qr_core.py`. Payload rules, PNG via canvas, SVG from the module matrix, logo, contrast check. |
+| `app.js` | UI logic. Same as the desktop `app.js`, but calls `QRCore` instead of `window.pywebview.api`. |
+| `sw.js` | Service worker: caches the files so the site works offline after the first visit. |
+| `vendor/qrcode.js` | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 by Kazuhiko Arase, MIT licence. Builds the module matrix. |
+| `icon.svg` | Tab icon. |
+
+## Running it
+
+- **Open `index.html` directly.** Everything works except offline caching (service workers need http/https).
+- **Local test server:** from this folder, `python -m http.server 8000`, then open http://localhost:8000.
+- **Hosting:** upload the folder as-is to any static host (GitHub Pages, Netlify, Cloudflare Pages…). No build step.
+
+When you change any file, bump `CACHE` in `sw.js` (e.g. `qr-maker-web-1.0.1`) so returning visitors get the new copy.
+
+## Differences from the desktop app
+
+- **Save PNG / Save SVG** open the browser's Save dialog where it has one (Chrome, Edge). Other browsers download `qr-code.png` / `qr-code.svg` to the downloads folder.
+- **Copy** uses the Clipboard API. If a browser blocks it, the status bar says so and suggests saving instead.
+- **Logo** is chosen with the browser's file picker. A small logo is scaled *up* to 22 % of the code in PNGs too (the desktop app only shrinks large logos), so PNG and SVG match.
+- **Version numbers** can differ by one from the desktop app for the same text: the web library always uses byte mode, while Python's `qrcode` sometimes packs digits or capitals more tightly. Both decode to the same text.
+
+## Verified (2026-12-18)
+
+- Payloads for all five types match `qr_core.build_payload` exactly, including escaping (`;` `,` `:` `"` `\`), non-ASCII text and emoji.
+- All five types decode correctly with OpenCV as PNG (256 and 1024 px), as SVG, and with a logo: 43 images, 0 failures.
+- In headless Edge: Copy puts a PNG on the clipboard that decodes; Save falls back to downloads (2048 px PNG decodes); after one visit the page reloads and makes codes with the network off.
+- Not tested by hand: the real Save dialog (`showSaveFilePicker`), Safari and Firefox.

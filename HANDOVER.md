@@ -1,6 +1,6 @@
 # QR code maker: handover
 
-Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. Next phase: the website in `website/`.
+Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. The website in `website/` is built (**web-v1.0.0**) and runs fully in the browser.
 
 ## Where things are
 
@@ -12,6 +12,7 @@ Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. Next phas
 | `Local/packaging/` | `build.ps1` (one-command build), `qr_maker.spec` (PyInstaller), `installer.iss` (Inno Setup), icon files. |
 | `Local/dist/installer/` | Build output (not in git): `QRCodeMaker-Setup-1.0.0.exe` (20 MB), `QRCodeMaker-1.0.0-portable.zip` (25 MB). |
 | `Local/README.md` | How to run, build and ship. |
+| `website/` | The browser version: same UI, QR logic ported to JavaScript (`qr.js`), offline via a service worker. See `website/README.md`. |
 
 ## Done
 
@@ -41,6 +42,7 @@ Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. Next phas
 - `v0.1-customtkinter`: the first version
 - `v0.2-pywebview`: the pywebview rebuild
 - `v1.0.0`: the packaged installer
+- `web-v1.0.0`: the website
 
 ## Waiting / open
 
@@ -53,7 +55,7 @@ Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. Next phas
    - The real Windows save/open dialogs and the color picker, clicked by hand. The code paths behind them are tested.
    - Other machines: high-DPI screens, Windows on ARM (the installer is x64 only), and antivirus reactions to the unsigned exe.
 3. **No git remote.** `/security-review` needs one (it compares against `origin`). Push to GitHub or similar to use it and to back up the code.
-4. **Website phase: not started.** Plan: reuse `Local/ui/` and port the payload rules from `qr_core.py` to JavaScript (or serve them from Python).
+4. **Website: not hosted yet.** It is built and tested in `website/` (tag `web-v1.0.0`), see `website/README.md`. It still needs a host (any static host works) and hand tests of the browser Save dialog, Safari and Firefox.
 
 ## Rebuilding
 
