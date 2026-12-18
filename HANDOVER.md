@@ -1,0 +1,76 @@
+# QR code maker: handover
+
+Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. Next phase: the website in `website/`.
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `Local/qr_core.py` | All QR logic (no UI): payload builders, PNG/SVG rendering, logo, contrast check. The website should follow the same rules. |
+| `Local/app.py` | Desktop entry point. Opens the pywebview window and answers the page's calls (preview, logo, save, copy). `APP_VERSION` lives here. |
+| `Local/ui/` | The interface: `index.html`, `style.css`, `app.js`. Starting point for the website. |
+| `Local/packaging/` | `build.ps1` (one-command build), `qr_maker.spec` (PyInstaller), `installer.iss` (Inno Setup), icon files. |
+| `Local/dist/installer/` | Build output (not in git): `QRCodeMaker-Setup-1.0.0.exe` (20 MB), `QRCodeMaker-1.0.0-portable.zip` (25 MB). |
+| `Local/README.md` | How to run, build and ship. |
+
+## Done
+
+**App (v1.0.0)**
+- Types: Text/URL, Wi-Fi (with Show password), Contact (vCard, fields in pairs), Email, SMS. The preview updates as you type.
+- Code and background colors, with a warning when they're too close to scan.
+- Logo in the center. Error correction locks at High (30%) while a logo is on, with a short note beside the label explaining why.
+- Sizes in plain words with px as a small note: Small (256), Medium (512), Large (1024), Print (2048).
+- Save PNG, save SVG, copy the image to the clipboard.
+- Light/dark mode follows Windows and can be switched. Window is 760×720, and the columns stack below about 620 px wide.
+- Large, readable text (16 px base), matching the approved mockup.
+
+**Framework:** pywebview (Edge WebView2) replaced CustomTkinter, which lagged on resize (147 ms vs about 6 ms per step).
+
+**Shipping**
+- PyInstaller bundles Python and every library. Inno Setup builds a per-user installer that needs no admin rights.
+- The installer downloads WebView2 from Microsoft if it's missing. If WebView2 is still missing, the app shows a message with Microsoft's download link.
+- Targets 64-bit Windows 10 (1809+) and Windows 11. .NET Framework 4.x is built into both.
+- Uninstall removes the app, its shortcuts, the Apps entry, and the cache in `%LOCALAPPDATA%\QR code maker`.
+
+**Verified on this PC**
+- All five QR types decode correctly, with and without a logo (OpenCV).
+- The packaged exe runs without system Python, and its preview decodes correctly.
+- Silent install, launch, uninstall and cleanup all work.
+
+**Version control:** local git repo, branch `main`, no remote. Tags:
+- `v0.1-customtkinter`: the first version
+- `v0.2-pywebview`: the pywebview rebuild
+- `v1.0.0`: the packaged installer
+
+## Waiting / open
+
+1. **Code signing (decision needed).** The installer is unsigned, so SmartScreen shows "Windows protected your PC" until people click More info, then Run anyway. Options:
+   - **Microsoft Store via MSIX:** free individual account (ID check). Microsoft signs the package and there's no warning for Store installs. Needs MSIX packaging work, and the app ships through the Store only.
+   - **SignPath Foundation:** free, but only if the project becomes public open source with CI builds.
+   - **Azure Artifact Signing:** about $9.99/month, signs the existing exe. Individuals must be in the US or Canada.
+2. **Not tested yet**
+   - The WebView2-missing path: the installer download and the app's message. Needs a clean Windows 10 PC or VM without WebView2.
+   - The real Windows save/open dialogs and the color picker, clicked by hand. The code paths behind them are tested.
+   - Other machines: high-DPI screens, Windows on ARM (the installer is x64 only), and antivirus reactions to the unsigned exe.
+3. **No git remote.** `/security-review` needs one (it compares against `origin`). Push to GitHub or similar to use it and to back up the code.
+4. **Website phase: not started.** Plan: reuse `Local/ui/` and port the payload rules from `qr_core.py` to JavaScript (or serve them from Python).
+
+## Rebuilding
+
+Build tools on this PC: PyInstaller 6.22.3, and Inno Setup 6 (per-user, in `%LOCALAPPDATA%\Programs\Inno Setup 6`).
+
+1. Bump `APP_VERSION` in `Local/app.py`.
+2. From `Local/`, run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+   ```
+
+3. Output goes to `Local/dist/installer/`.
+4. Commit and tag the release.
+
+## Notes
+
+- **pycparser warnings:** PyInstaller warns that the hidden imports `pycparser.lextab`/`yacctab` weren't found. These are harmless.
+- **Bundle size:** the PyInstaller spec leaves out `cv2`/`numpy` on purpose. They were only installed here for testing.
+- **Test-only package:** `websocket-client` is installed only for testing the packaged app.
