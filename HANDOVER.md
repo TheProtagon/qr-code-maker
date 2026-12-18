@@ -1,6 +1,6 @@
 # QR code maker: handover
 
-Updated 2026-12-18. The local (desktop) app is at **v1.0.1**. The website in `website/` is live (**web-v1.0.2** plus the logo fix) and runs fully in the browser.
+Updated 2026-12-18. The local (desktop) app is at **v1.0.2**, which checks GitHub Releases for updates (`Local/updater.py`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` is live (**web-v1.0.2** plus the logo fix) and runs fully in the browser.
 
 ## Where things are
 
@@ -59,7 +59,7 @@ Updated 2026-12-18. The local (desktop) app is at **v1.0.1**. The website in `we
    - The WebView2-missing path: the installer download and the app's message. Needs a clean Windows 10 PC or VM without WebView2.
    - The real Windows save/open dialogs and the color picker, clicked by hand. The code paths behind them are tested.
    - Other machines: high-DPI screens, Windows on ARM (the installer is x64 only), and antivirus reactions to the unsigned exe.
-3. **No git remote.** `/security-review` needs one (it compares against `origin`). Push to GitHub or similar to use it and to back up the code.
+3. **Git remote:** `origin` is https://github.com/TheProtagon/qr-code-maker (public, so release downloads work without sign-in). Installers are published as GitHub Releases tagged `vX.Y.Z`; the app's updater reads the latest one and verifies its SHA-256.
 4. **Website: live** at https://qrcodemaker-lab.pages.dev (Cloudflare Pages, work account; publish with `website\deploy.ps1`). A first copy on Workers (qr-code-maker.qrcodemaker.workers.dev) was deleted; the account keeps the `qrcodemaker` workers.dev subdomain. See `website/README.md` for deploying. Still to test by hand: the browser Save dialog, Safari and Firefox.
 
 ## Rebuilding
@@ -74,7 +74,7 @@ Build tools on this PC: PyInstaller 6.22.3, and Inno Setup 6 (per-user, in `%LOC
    ```
 
 3. Output goes to `Local/dist/installer/`.
-4. Commit and tag the release.
+4. Commit, tag `vX.Y.Z`, push, then `gh release create vX.Y.Z Local/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe Local/dist/installer/QRCodeMaker-X.Y.Z-portable.zip`. Installed copies offer the update on next launch.
 
 ## Notes
 

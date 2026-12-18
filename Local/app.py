@@ -17,9 +17,10 @@ import webview
 from PIL import Image
 
 import qr_core as core
+import updater
 
 APP_NAME = "QR code maker"
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 # When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
@@ -111,6 +112,12 @@ def storage_dir() -> str:
     return path
 
 
+def is_installed_copy() -> bool:
+    """True for the installed app (Setup puts an uninstaller beside it); false for run-from-source or the portable zip."""
+    return getattr(sys, "frozen", False) and os.path.exists(
+        os.path.join(os.path.dirname(sys.executable), "unins000.exe"))
+
+
 def _color(value, default: str) -> str:
     v = str(value or "")
     if len(v) == 7 and v.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in v[1:]):
@@ -124,6 +131,8 @@ class Api:
     def __init__(self):
         self._window = None          # underscore: not exposed to the page
         self._logo: Image.Image | None = None
+        self._prefs = updater.Prefs(storage_dir())
+        self._found: dict | None = None  # the newer release, once check_update finds one
 
     def _opts(self, st: dict) -> tuple[str, dict]:
         """Validate what the page sends and turn it into qr_core arguments."""
@@ -154,6 +163,41 @@ class Api:
 
     def app_version(self) -> str:
         return APP_VERSION
+
+    def check_update(self, manual: bool = False) -> dict:
+        """Ask GitHub for a newer release. Automatic checks stay quiet on errors and honor Skip/Later."""
+        try:
+            latest = updater.fetch_latest()
+        except updater.UpdateError as exc:
+            return {"state": "error", "message": str(exc)} if manual else {"state": "none"}
+        if not latest or latest["version"] <= updater.parse_version(APP_VERSION):
+            return {"state": "current" if manual else "none"}
+        if not manual and self._prefs.hidden(latest["text"]):
+            return {"state": "none"}
+        self._found = latest
+        can_install = is_installed_copy() and bool(latest["installer"])
+        return {"state": "available", "version": latest["text"], "canInstall": can_install}
+
+    def install_update(self) -> dict:
+        if not self._found or not self._found["installer"] or not is_installed_copy():
+            return {"error": "Nothing to install."}
+        try:
+            updater.download_and_run(self._found["installer"])
+        except updater.UpdateError as exc:
+            return {"error": str(exc)}
+        self._window.destroy()  # the installer takes over and reopens the app when it's done
+        return {"ok": True}
+
+    def open_release_page(self):
+        if self._found:
+            os.startfile(self._found["page"])
+
+    def skip_update(self):
+        if self._found:
+            self._prefs.skip(self._found["text"])
+
+    def snooze_update(self):
+        self._prefs.snooze()
 
     def choose_logo(self):
         paths = self._window.create_file_dialog(

@@ -114,3 +114,30 @@ window.addEventListener("pywebviewready", async () => {
   render();
   document.getElementById("ver").textContent = "v" + await window.pywebview.api.app_version();
 });
+
+// ---------- updates ----------
+let canInstall = false;
+function showUpdate(r) {
+  canInstall = r.canInstall;
+  $("#updmsg").textContent = `Version ${r.version} is available.`;
+  $("#updnow").textContent = canInstall ? "Update now" : "Download";
+  $("#updnow").disabled = false;
+  $("#update").hidden = false;
+}
+async function checkUpdates(manual) {
+  if (manual) status("Checking for updates…");
+  const r = await window.pywebview.api.check_update(manual);
+  if (r.state === "available") { showUpdate(r); if (manual) status(`Version ${r.version} is available.`); }
+  else if (manual) status(r.state === "error" ? r.message : "You have the latest version.", r.state === "error");
+}
+$("#checkupd").onclick = () => checkUpdates(true);
+$("#updlater").onclick = () => { $("#update").hidden = true; window.pywebview.api.snooze_update(); };
+$("#updskip").onclick = () => { $("#update").hidden = true; window.pywebview.api.skip_update(); };
+$("#updnow").onclick = async () => {
+  if (!canInstall) return window.pywebview.api.open_release_page();
+  $("#updnow").disabled = true;
+  $("#updmsg").textContent = "Downloading the update… the app will restart by itself.";
+  const r = await window.pywebview.api.install_update();
+  if (r && r.error) { status(r.error, true); $("#updnow").disabled = false; $("#updmsg").textContent = "Update failed. You can try again."; }
+};
+window.addEventListener("pywebviewready", () => setTimeout(() => checkUpdates(false), 1500));

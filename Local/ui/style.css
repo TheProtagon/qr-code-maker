@@ -121,3 +121,15 @@ button.icon { width: 44px; padding: 0; }
   .left, .right { overflow: visible; }
   .left { border-right: 0; border-bottom: 1px solid var(--border); }
 }
+
+/* ---------- update banner ---------- */
+.barbtns { display: flex; align-items: center; gap: 4px; }
+.update {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px;
+  background: var(--accent-bg) !important; color: var(--accent);
+  border: 1px solid var(--border); border-bottom: 0;
+}
+.update .msg { flex: 1; min-width: 180px; font-weight: 600; }
+.update button.ghost { color: var(--accent); }
+.update button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; }
+.update button.primary:hover { filter: brightness(1.1); }
