@@ -71,3 +71,8 @@ version over an older one upgrades it in place.
 
 The installer isn't code-signed, so Windows SmartScreen shows "Windows protected your PC" the first time.
 People click "More info", then "Run anyway". Signing with a code-signing certificate removes that warning.
+
+## License
+
+GNU General Public License v3.0 or later. See the `LICENSE` file at the repository root.
+Bundled and required libraries use permissive licenses (MIT, BSD) that are compatible with the GPL.

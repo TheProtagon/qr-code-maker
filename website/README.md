@@ -38,3 +38,8 @@ The Pages project is `qrcodemaker-lab`; `deploy.ps1` doesn't need a `wrangler.js
 - All five types decode correctly with OpenCV as PNG (256 and 1024 px), as SVG, and with a logo: 43 images, 0 failures.
 - In headless Edge: Copy puts a PNG on the clipboard that decodes; Save falls back to downloads (2048 px PNG decodes); after one visit the page reloads and makes codes with the network off.
 - Not tested by hand: the real Save dialog (`showSaveFilePicker`), Safari and Firefox.
+
+## License
+
+GNU General Public License v3.0 or later. See the `LICENSE` file at the repository root.
+Bundled and required libraries use permissive licenses (MIT, BSD) that are compatible with the GPL.
