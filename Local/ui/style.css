@@ -22,9 +22,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 .app { height: 100%; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-/* Desktop window: the 1px frame is the page colour showing round the clipped .app (see squircle() in app.js). */
-html.frameless, html.frameless body { background: var(--border-strong); }
-html.frameless body { padding: 1px; }
+/* The window's corners are cut by app.py (squircle_points); nothing is drawn round the edge here. */
 .app > * { background: var(--surface); }
 .bar {
   display: flex; align-items: center; justify-content: space-between;
