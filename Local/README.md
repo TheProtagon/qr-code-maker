@@ -26,7 +26,7 @@ Add `--debug` to open the browser developer tools inside the window.
 
 - Pick a type tab on the left and fill in the form. The preview updates as you type.
 - Change the code and background colors. A warning appears if they're too close to scan.
-- Add a logo to put it in the center. Error correction locks at High (30%) while a logo is on, so the code still scans.
+- Add a logo to put it in the center. Error correction locks at High (30%) while a logo is on, so the code still scans. Empty margins around the logo (transparent edges or a plain background) are cut off first, so the artwork fills its spot.
 - Choose a size: Small (256 px), Medium (512 px), Large (1024 px), or Print (2048 px).
 - Save as PNG or SVG, or copy the image to paste anywhere.
 - Light / dark follows Windows at start; the button in the top right switches it.

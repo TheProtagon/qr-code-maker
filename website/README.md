@@ -29,7 +29,7 @@ The Pages project is `qrcodemaker-lab`; `deploy.ps1` doesn't need a `wrangler.js
 
 - **Save PNG / Save SVG** open the browser's Save dialog where it has one (Chrome, Edge). Other browsers download `qr-code.png` / `qr-code.svg` to the downloads folder.
 - **Copy** uses the Clipboard API. If a browser blocks it, the status bar says so and suggests saving instead.
-- **Logo** is chosen with the browser's file picker. A small logo is scaled *up* to 22 % of the code in PNGs too (the desktop app only shrinks large logos), so PNG and SVG match.
+- **Logo** is chosen with the browser's file picker. A small logo is scaled *up* to 22 % of the code in PNGs too (the desktop app only shrinks large logos), so PNG and SVG match. Empty margins (transparent edges, or a plain background matching the top-left corner) are trimmed first, with the same rule as the desktop app.
 - **Version numbers** can differ by one from the desktop app for the same text: the web library always uses byte mode, while Python's `qrcode` sometimes packs digits or capitals more tightly. Both decode to the same text.
 
 ## Verified (2026-12-18)

@@ -1,6 +1,6 @@
 # QR code maker: handover
 
-Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. The website in `website/` is built (**web-v1.0.0**) and runs fully in the browser.
+Updated 2026-12-18. The local (desktop) app is at **v1.0.1**. The website in `website/` is live (**web-v1.0.2** plus the logo fix) and runs fully in the browser.
 
 ## Where things are
 
@@ -10,16 +10,18 @@ Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. The websi
 | `Local/app.py` | Desktop entry point. Opens the pywebview window and answers the page's calls (preview, logo, save, copy). `APP_VERSION` lives here. |
 | `Local/ui/` | The interface: `index.html`, `style.css`, `app.js`. Starting point for the website. |
 | `Local/packaging/` | `build.ps1` (one-command build), `qr_maker.spec` (PyInstaller), `installer.iss` (Inno Setup), icon files. |
-| `Local/dist/installer/` | Build output (not in git): `QRCodeMaker-Setup-1.0.0.exe` (20 MB), `QRCodeMaker-1.0.0-portable.zip` (25 MB). |
+| `Local/dist/installer/` | Build output (not in git): `QRCodeMaker-Setup-1.0.1.exe` (20 MB), `QRCodeMaker-1.0.1-portable.zip` (25 MB). |
 | `Local/README.md` | How to run, build and ship. |
 | `website/` | The browser version: same UI, QR logic ported to JavaScript (`qr.js`), offline via a service worker. See `website/README.md`. |
 
 ## Done
 
-**App (v1.0.0)**
+**App (v1.0.1)**
 - Types: Text/URL, Wi-Fi (with Show password), Contact (vCard, fields in pairs), Email, SMS. The preview updates as you type.
 - Code and background colors, with a warning when they're too close to scan.
 - Logo in the center. Error correction locks at High (30%) while a logo is on, with a short note beside the label explaining why.
+- Logos are trimmed to their visible artwork first (transparent edges, or a solid background matching the top-left corner), so a padded logo file still fills its spot. Added in 1.0.1; the website does the same.
+- The version shows in the window title and beside the app name, and in the installer's title bar.
 - Sizes in plain words with px as a small note: Small (256), Medium (512), Large (1024), Print (2048).
 - Save PNG, save SVG, copy the image to the clipboard.
 - Light/dark mode follows Windows and can be switched. Window is 760×720, and the columns stack below about 620 px wide.
@@ -44,6 +46,8 @@ Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. The websi
 - `v1.0.0`: the packaged installer
 - `web-v1.0.0`: the website
 - `web-v1.0.1`: the website as deployed to Cloudflare
+- `web-v1.0.2`: the website on Cloudflare Pages
+- `v1.0.1`: logo margin trim, version shown in app and installer
 
 ## Waiting / open
 
