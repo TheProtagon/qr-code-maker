@@ -18,9 +18,11 @@ everything runs in the visitor's browser and nothing is uploaded.
 
 - **Open `index.html` directly.** Everything works except offline caching (service workers need http/https).
 - **Local test server:** from this folder, `python -m http.server 8000`, then open http://localhost:8000.
-- **Hosting:** upload the folder as-is to any static host (GitHub Pages, Netlify, Cloudflare Pages…). No build step.
+- **Live:** https://qr-code-maker.qrcodemaker.workers.dev (Cloudflare Workers, static assets only, set in `../wrangler.jsonc`).
+  To publish a change, from the repo root: `npx wrangler@4 deploy` (sign in once with `npx wrangler@4 login`).
+  `.assetsignore` keeps this README off the site.
 
-When you change any file, bump `CACHE` in `sw.js` (e.g. `qr-maker-web-1.0.1`) so returning visitors get the new copy.
+When you change any file, bump `CACHE` in `sw.js` (e.g. `qr-maker-web-1.0.1`) so returning visitors get the new copy. Don't list `index.html` there: Cloudflare redirects it to `/`.
 
 ## Differences from the desktop app
 
