@@ -20,7 +20,7 @@ import qr_core as core
 import updater
 
 APP_NAME = "QR code maker"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 # When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
