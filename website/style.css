@@ -117,3 +117,12 @@ button.icon { width: 44px; padding: 0; }
   .cols { grid-template-columns: 1fr; }
   .left { border-right: 0; border-bottom: 1px solid var(--border); }
 }
+
+/* Link to the Windows app (GitHub Releases) */
+.barbtns { display: flex; align-items: center; gap: 4px; }
+.dl {
+  height: 36px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: var(--radius);
+  background: var(--accent-bg); color: var(--accent); font-size: 15px; font-weight: 600; text-decoration: none;
+}
+.dl:hover { filter: brightness(.95); }
+@media (max-width: 520px) { .dl { padding: 0 8px; font-size: 14px; } }
