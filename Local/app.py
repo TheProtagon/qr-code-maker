@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import ctypes
 import io
+import math
 import os
 import sys
 import threading
@@ -22,7 +23,7 @@ import qr_core as core
 import updater
 
 APP_NAME = "QR code maker"
-APP_VERSION = "1.0.5"
+APP_VERSION = "1.0.6"
 # When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
@@ -107,19 +108,34 @@ def show_error(text: str, offer_link: str | None = None) -> None:
         os.startfile(offer_link)
 
 
-CORNER_RADIUS = 12  # matches the card's rounded corners in ui/style.css
+CORNER_RADIUS = 12  # the card's corner radius; the curve below is Apple's "continuous" kind, not a circle
+
+
+def squircle_points(w: int, h: int, radius: float) -> list[tuple[int, int]]:
+    """Outline of a w x h rectangle whose corners are superellipses (n = 5) reaching 1.5 x radius along each
+    edge: curvature eases in and out instead of jumping, which is what Apple's rounded windows look like.
+    ui/app.js draws the same shape for the card inside."""
+    k, n, steps = 1.5 * radius, 5, 16
+    corner = []
+    for i in range(steps + 1):
+        t = i / steps * math.pi / 2
+        corner.append((k * (1 - math.cos(t) ** (2 / n)), k * (1 - math.sin(t) ** (2 / n))))
+    pts = ([(x, y) for x, y in corner] + [(w - x, y) for x, y in reversed(corner)]
+           + [(w - x, h - y) for x, y in corner] + [(x, h - y) for x, y in reversed(corner)])
+    return [(round(x), round(y)) for x, y in pts]
 
 
 def round_corners(window) -> None:
-    """Clip the borderless window to a rounded rectangle, so the corners show the desktop (no frame, no
+    """Cut the borderless window to the squircle outline, so the corners show the desktop (no frame, no
     see-through tricks: those left a light edge). Windows 10 can't round windows by itself, so we cut it."""
     try:
         form = window.native
         u32, g32 = ctypes.windll.user32, ctypes.windll.gdi32
         scale = form.DeviceDpi / 96
-        r = int(CORNER_RADIUS * scale * 2)
-        g32.CreateRoundRectRgn.restype = wintypes.HRGN
-        rgn = g32.CreateRoundRectRgn(0, 0, form.Width + 1, form.Height + 1, r, r)
+        pts = squircle_points(form.Width, form.Height, CORNER_RADIUS * scale)
+        arr = (wintypes.POINT * len(pts))(*[wintypes.POINT(x, y) for x, y in pts])
+        g32.CreatePolygonRgn.restype = wintypes.HRGN
+        rgn = g32.CreatePolygonRgn(arr, len(pts), 2)  # 2 = WINDING
         u32.SetWindowRgn(wintypes.HWND(form.Handle.ToInt64()), rgn, True)  # the system owns rgn now
     except Exception:
         pass  # corners stay square; nothing else depends on this

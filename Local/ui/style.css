@@ -21,21 +21,23 @@ body {
 input, textarea { -webkit-user-select: text; user-select: text; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
-.app { height: 100%; display: flex; flex-direction: column; padding: 0; }
+.app { height: 100%; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+/* Desktop window: the 1px frame is the page colour showing round the clipped .app (see squircle() in app.js). */
+html.frameless, html.frameless body { background: var(--border-strong); }
+html.frameless body { padding: 1px; }
 .app > * { background: var(--surface); }
 .bar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 14px; border: 1px solid var(--border); border-bottom: 0;
-  border-radius: 12px 12px 0 0; font-size: 17px; font-weight: 600;
+  padding: 8px 14px; border: 0; font-size: 17px; font-weight: 600;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .cols {
   flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  border: 1px solid var(--border); overflow: hidden;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden;
 }
 .status {
   padding: 7px 16px; font-size: 15px; color: var(--muted);
-  border: 1px solid var(--border); border-top: 0; border-radius: 0 0 12px 12px;
+  border: 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .status.err { color: var(--danger); }

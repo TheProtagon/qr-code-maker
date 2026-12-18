@@ -145,6 +145,20 @@ window.addEventListener("pywebviewready", () => setTimeout(() => checkUpdates(fa
 // ---------- frameless window: buttons and resize edges (desktop only) ----------
 window.addEventListener("pywebviewready", () => {
   const api = window.pywebview.api;
+  // Apple-style "continuous" corners: a superellipse (n = 5) over 1.5 x the radius, not a quarter circle.
+  // app.py cuts the window itself with the same shape; here the card inside is clipped 1px smaller.
+  const squircle = () => {
+    const w = innerWidth - 2, h = innerHeight - 2, k = 1.5 * 11, n = 5, P = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = (i / 16) * Math.PI / 2;
+      P.push([k * (1 - Math.cos(t) ** (2 / n)), k * (1 - Math.sin(t) ** (2 / n))]);
+    }
+    const pts = [...P.map(([x, y]) => [x, y]), ...[...P].reverse().map(([x, y]) => [w - x, y]),
+      ...P.map(([x, y]) => [w - x, h - y]), ...[...P].reverse().map(([x, y]) => [x, h - y])];
+    $(".app").style.clipPath = "polygon(" + pts.map(p => p[0].toFixed(2) + "px " + p[1].toFixed(2) + "px").join(",") + ")";
+  };
+  document.documentElement.classList.add("frameless");
+  squircle(); addEventListener("resize", squircle);
   $("#wmin").hidden = $("#wclose").hidden = $("#grips").hidden = false;
   $("#wmin").onclick = () => api.minimize();
   $("#wclose").onclick = () => api.close_window();
