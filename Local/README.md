@@ -40,3 +40,34 @@ Add `--debug` to open the browser developer tools inside the window.
 ## Versions
 
 The project uses git. The earlier CustomTkinter version is tagged `v0.1-customtkinter`.
+
+## Shipping it (build the installer)
+
+One command builds everything:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+It needs, on the build PC only: the packages in `requirements.txt`, `pip install pyinstaller`, and
+Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Output goes to `dist\installer\`:
+
+- `QRCodeMaker-Setup-<version>.exe` – the installer to give people.
+- `QRCodeMaker-<version>-portable.zip` – unzip and run `QR code maker.exe`, no install.
+
+What the installer covers:
+
+- Python, pywebview, Pillow, qrcode, and the HTML interface are all bundled. Nothing else to install.
+- Installs for the current user without admin rights (or for all users, if they choose), with a
+  Start menu shortcut, an optional desktop shortcut, and an entry in Apps for uninstalling.
+- If Microsoft Edge WebView2 is missing, setup downloads and installs it from Microsoft.
+  The portable zip can't do that; the app shows a message with Microsoft's download link instead.
+- Runs on 64-bit Windows 10 (version 1809 or newer) and Windows 11. It also uses .NET Framework 4.x,
+  which is built into those versions.
+- Uninstalling removes the app and its cache in `%LOCALAPPDATA%\QR code maker`.
+
+To release a new version, change `APP_VERSION` in `app.py` and run the build again. Installing a newer
+version over an older one upgrades it in place.
+
+The installer isn't code-signed, so Windows SmartScreen shows "Windows protected your PC" the first time.
+People click "More info", then "Run anyway". Signing with a code-signing certificate removes that warning.

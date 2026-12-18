@@ -18,7 +18,11 @@ from PIL import Image
 
 import qr_core as core
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+APP_NAME = "QR code maker"
+APP_VERSION = "1.0.0"
+# When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
+HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
 PREVIEW_PX = 560  # rendered at 2x the on-screen preview so it stays sharp on high-DPI screens
 ALLOWED_SIZES = {256, 512, 1024, 2048}
 EC_LEVELS = set(core.EC_LEVELS)
@@ -68,6 +72,43 @@ def system_prefers_dark() -> bool:
         return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
     except OSError:
         return False
+
+
+def webview2_installed() -> bool:
+    """True if the Edge WebView2 runtime is installed for this machine or this user."""
+    import winreg
+    guid = r"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    places = [
+        (winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{guid}"),
+        (winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\Microsoft\EdgeUpdate\Clients\{guid}"),
+        (winreg.HKEY_CURRENT_USER, rf"Software\Microsoft\EdgeUpdate\Clients\{guid}"),
+    ]
+    for root, path in places:
+        try:
+            with winreg.OpenKey(root, path) as key:
+                version = winreg.QueryValueEx(key, "pv")[0]
+                if version and version != "0.0.0.0":
+                    return True
+        except OSError:
+            continue
+    return False
+
+
+def show_error(text: str, offer_link: str | None = None) -> None:
+    """Native message box, usable before any window exists."""
+    MB_ICONERROR, MB_YESNO, IDYES = 0x10, 0x04, 6
+    flags = MB_ICONERROR | (MB_YESNO if offer_link else 0)
+    answer = ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, flags)
+    if offer_link and answer == IDYES:
+        os.startfile(offer_link)
+
+
+def storage_dir() -> str:
+    """A writable folder for WebView2's data (the install folder may be read-only)."""
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    path = os.path.join(base, APP_NAME)
+    os.makedirs(path, exist_ok=True)
+    return path
 
 
 def _color(value, default: str) -> str:
@@ -169,14 +210,21 @@ class Api:
 
 
 def main():
+    if sys.platform == "win32" and not webview2_installed():
+        show_error("This app needs Microsoft Edge WebView2, which isn't installed on this PC.\n\n"
+                   "Open Microsoft's download page now?", offer_link=WEBVIEW2_URL)
+        return
     api = Api()
     window = webview.create_window(
-        "QR code maker", os.path.join(HERE, "ui", "index.html"), js_api=api,
+        APP_NAME, os.path.join(HERE, "ui", "index.html"), js_api=api,
         width=760, height=720, min_size=(480, 560),
         background_color="#1e1e1d" if system_prefers_dark() else "#f3f3f2",
     )
     api._window = window
-    webview.start(gui="edgechromium", debug="--debug" in sys.argv)
+    try:
+        webview.start(gui="edgechromium", debug="--debug" in sys.argv, storage_path=storage_dir())
+    except Exception as exc:  # e.g. WebView2 broken or blocked by policy
+        show_error(f"{APP_NAME} couldn't open its window.\n\n{exc}")
 
 
 if __name__ == "__main__":
