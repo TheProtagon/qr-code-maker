@@ -3,7 +3,7 @@
 ; The only outside requirement is Microsoft Edge WebView2; setup installs it if it's missing.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.3"
+  #define AppVersion "1.0.4"
 #endif
 #define AppName "QR code maker"
 #define AppExe "QR code maker.exe"

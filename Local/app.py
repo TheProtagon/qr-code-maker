@@ -14,17 +14,19 @@ import sys
 from ctypes import wintypes
 
 import webview
+from webview.window import FixPoint
 from PIL import Image
 
 import qr_core as core
 import updater
 
 APP_NAME = "QR code maker"
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 # When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
 PREVIEW_PX = 560  # rendered at 2x the on-screen preview so it stays sharp on high-DPI screens
+MIN_SIZE = (480, 560)
 ALLOWED_SIZES = {256, 512, 1024, 2048}
 EC_LEVELS = set(core.EC_LEVELS)
 
@@ -102,6 +104,24 @@ def show_error(text: str, offer_link: str | None = None) -> None:
     answer = ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, flags)
     if offer_link and answer == IDYES:
         os.startfile(offer_link)
+
+
+CORNER_RADIUS = 12  # matches the card's rounded corners in ui/style.css
+
+
+def round_corners(window) -> None:
+    """Clip the borderless window to a rounded rectangle, so the corners show the desktop (no frame, no
+    see-through tricks: those left a light edge). Windows 10 can't round windows by itself, so we cut it."""
+    try:
+        form = window.native
+        u32, g32 = ctypes.windll.user32, ctypes.windll.gdi32
+        scale = form.DeviceDpi / 96
+        r = int(CORNER_RADIUS * scale * 2)
+        g32.CreateRoundRectRgn.restype = wintypes.HRGN
+        rgn = g32.CreateRoundRectRgn(0, 0, form.Width + 1, form.Height + 1, r, r)
+        u32.SetWindowRgn(wintypes.HWND(form.Handle.ToInt64()), rgn, True)  # the system owns rgn now
+    except Exception:
+        pass  # corners stay square; nothing else depends on this
 
 
 def storage_dir() -> str:
@@ -188,6 +208,22 @@ class Api:
         self._window.destroy()  # the installer takes over and reopens the app when it's done
         return {"ok": True}
 
+    # --- window controls: the window has no Windows frame, the page draws its own buttons and edges ---
+    def minimize(self):
+        self._window.minimize()
+
+    def close_window(self):
+        self._window.destroy()
+
+    def resize_window(self, width: int, height: int, anchor_right: bool, anchor_bottom: bool):
+        """Resize while the pointer drags an edge. The opposite edge stays put."""
+        fix = FixPoint.NORTH | FixPoint.WEST
+        if anchor_right:
+            fix |= FixPoint.EAST
+        if anchor_bottom:
+            fix |= FixPoint.SOUTH
+        self._window.resize(max(int(width), MIN_SIZE[0]), max(int(height), MIN_SIZE[1]), fix)
+
     def open_release_page(self):
         if self._found:
             os.startfile(self._found["page"])
@@ -264,10 +300,14 @@ def main():
     api = Api()
     window = webview.create_window(
         f"{APP_NAME} {APP_VERSION}", os.path.join(HERE, "ui", "index.html"), js_api=api,
-        width=760, height=720, min_size=(480, 560),
-        background_color="#1e1e1d" if system_prefers_dark() else "#f3f3f2",
+        width=760, height=720, min_size=MIN_SIZE,
+        # No Windows frame: the page draws the rounded card, its buttons and its resize edges.
+        frameless=True, easy_drag=False,
+        background_color="#262625" if system_prefers_dark() else "#ffffff",
     )
     api._window = window
+    window.events.shown += lambda: round_corners(window)
+    window.events.resized += lambda w, h: round_corners(window)
     try:
         webview.start(gui="edgechromium", debug="--debug" in sys.argv, storage_path=storage_dir())
     except Exception as exc:  # e.g. WebView2 broken or blocked by policy

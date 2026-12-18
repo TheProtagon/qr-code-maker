@@ -14,14 +14,14 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body {
-  background: var(--bg); color: var(--text);
+  background: var(--surface); color: var(--text);
   font: 16px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   -webkit-user-select: none; user-select: none; overflow: hidden;
 }
 input, textarea { -webkit-user-select: text; user-select: text; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
-.app { height: 100%; display: flex; flex-direction: column; padding: 10px; }
+.app { height: 100%; display: flex; flex-direction: column; padding: 0; }
 .app > * { background: var(--surface); }
 .bar {
   display: flex; align-items: center; justify-content: space-between;
@@ -133,3 +133,18 @@ button.icon { width: 44px; padding: 0; }
 .update button.ghost { color: var(--accent); }
 .update button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; }
 .update button.primary:hover { filter: brightness(1.1); }
+
+/* ---------- frameless window: own buttons, drag area, resize edges ---------- */
+.app { position: relative; }
+.brand { pointer-events: none; }  /* so a press on the title starts a window drag */
+.win { width: 40px; padding: 0; }
+.win.close:hover { background: #c42b1c; color: #fff; }
+.grips i { position: absolute; z-index: 5; }
+.grips [data-e="n"], .grips [data-e="s"] { left: 14px; right: 14px; height: 5px; cursor: ns-resize; }
+.grips [data-e="w"], .grips [data-e="e"] { top: 14px; bottom: 14px; width: 5px; cursor: ew-resize; }
+.grips [data-e="n"] { top: 0; } .grips [data-e="s"] { bottom: 0; }
+.grips [data-e="w"] { left: 0; } .grips [data-e="e"] { right: 0; }
+.grips [data-e="nw"], .grips [data-e="ne"], .grips [data-e="sw"], .grips [data-e="se"] { width: 14px; height: 14px; }
+.grips [data-e="nw"] { top: 0; left: 0; cursor: nwse-resize; } .grips [data-e="se"] { bottom: 0; right: 0; cursor: nwse-resize; }
+.grips [data-e="ne"] { top: 0; right: 0; cursor: nesw-resize; } .grips [data-e="sw"] { bottom: 0; left: 0; cursor: nesw-resize; }
+.app > .grips { background: transparent; }

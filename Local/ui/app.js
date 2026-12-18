@@ -141,3 +141,26 @@ $("#updnow").onclick = async () => {
   if (r && r.error) { status(r.error, true); $("#updnow").disabled = false; $("#updmsg").textContent = "Update failed. You can try again."; }
 };
 window.addEventListener("pywebviewready", () => setTimeout(() => checkUpdates(false), 1500));
+
+// ---------- frameless window: buttons and resize edges (desktop only) ----------
+window.addEventListener("pywebviewready", () => {
+  const api = window.pywebview.api;
+  $("#wmin").hidden = $("#wclose").hidden = $("#grips").hidden = false;
+  $("#wmin").onclick = () => api.minimize();
+  $("#wclose").onclick = () => api.close_window();
+  let drag = null, busy = false;
+  $$("#grips i").forEach(g => g.addEventListener("mousedown", ev => {
+    ev.preventDefault();
+    drag = { e: g.dataset.e, x: ev.screenX, y: ev.screenY, w: innerWidth, h: innerHeight };
+  }));
+  window.addEventListener("mousemove", ev => {
+    if (!drag || busy) return;
+    if (ev.buttons === 0) { drag = null; return; }
+    const dx = ev.screenX - drag.x, dy = ev.screenY - drag.y, e = drag.e;
+    const w = drag.w + (e.includes("e") ? dx : e.includes("w") ? -dx : 0);
+    const h = drag.h + (e.includes("s") ? dy : e.includes("n") ? -dy : 0);
+    busy = true;
+    api.resize_window(w, h, e.includes("w"), e.includes("n")).finally(() => { busy = false; });
+  });
+  window.addEventListener("mouseup", () => { drag = null; });
+});

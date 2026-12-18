@@ -1,6 +1,6 @@
 # QR code maker: handover
 
-Updated 2026-12-18. The local (desktop) app is at **v1.0.3**, which checks GitHub Releases for updates (`Local/updater.py`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` is live (**web-v1.0.2** plus the logo fix) and runs fully in the browser.
+Updated 2026-12-18. The local (desktop) app is at **v1.0.4**, which checks GitHub Releases for updates (`Local/updater.py`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` is live (**web-v1.0.2** plus the logo fix) and runs fully in the browser.
 
 ## Where things are
 
