@@ -110,4 +110,7 @@ $("#png").onclick = () => exportAs("save_png");
 $("#svg").onclick = () => exportAs("save_svg");
 $("#copy").onclick = () => exportAs("copy");
 
-window.addEventListener("pywebviewready", render);
+window.addEventListener("pywebviewready", async () => {
+  render();
+  document.getElementById("ver").textContent = "v" + await window.pywebview.api.app_version();
+});

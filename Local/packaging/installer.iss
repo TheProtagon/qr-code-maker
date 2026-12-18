@@ -3,7 +3,7 @@
 ; The only outside requirement is Microsoft Edge WebView2; setup installs it if it's missing.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #define AppName "QR code maker"
 #define AppExe "QR code maker.exe"
@@ -40,6 +40,10 @@ VersionInfoProductName={#AppName}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+; Show the version in the setup window's title bar, not just the app name.
+SetupWindowTitle=Setup - {#AppName} {#AppVersion}
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

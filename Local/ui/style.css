@@ -48,6 +48,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2;
        stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .brand .ico { width: 22px; height: 22px; }
+.ver { font-size: 14px; color: var(--muted); }
 
 button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

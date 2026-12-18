@@ -19,7 +19,7 @@ from PIL import Image
 import qr_core as core
 
 APP_NAME = "QR code maker"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 # When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
@@ -152,6 +152,9 @@ class Api:
             result["warn"] = "Colors are too close. Some phones may not scan this."
         return result
 
+    def app_version(self) -> str:
+        return APP_VERSION
+
     def choose_logo(self):
         paths = self._window.create_file_dialog(
             webview.FileDialog.OPEN,
@@ -216,7 +219,7 @@ def main():
         return
     api = Api()
     window = webview.create_window(
-        APP_NAME, os.path.join(HERE, "ui", "index.html"), js_api=api,
+        f"{APP_NAME} {APP_VERSION}", os.path.join(HERE, "ui", "index.html"), js_api=api,
         width=760, height=720, min_size=(480, 560),
         background_color="#1e1e1d" if system_prefers_dark() else "#f3f3f2",
     )
