@@ -11,6 +11,7 @@ import ctypes
 import io
 import os
 import sys
+import threading
 from ctypes import wintypes
 
 import webview
@@ -21,7 +22,7 @@ import qr_core as core
 import updater
 
 APP_NAME = "QR code maker"
-APP_VERSION = "1.0.4"
+APP_VERSION = "1.0.5"
 # When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
@@ -152,6 +153,7 @@ class Api:
         self._window = None          # underscore: not exposed to the page
         self._logo: Image.Image | None = None
         self._prefs = updater.Prefs(storage_dir())
+        self._closing = False            # a second close while the first is finishing crashes pywebview
         self._found: dict | None = None  # the newer release, once check_update finds one
 
     def _opts(self, st: dict) -> tuple[str, dict]:
@@ -205,7 +207,10 @@ class Api:
             updater.download_and_run(self._found["installer"])
         except updater.UpdateError as exc:
             return {"error": str(exc)}
-        self._window.destroy()  # the installer takes over and reopens the app when it's done
+        # The installer reopens the app when it's done. Quit without a window close: the installer also
+        # asks the window to close, and two closes at once crash pywebview ('master' error dialog).
+        self._closing = True
+        threading.Timer(1.0, os._exit, args=(0,)).start()
         return {"ok": True}
 
     # --- window controls: the window has no Windows frame, the page draws its own buttons and edges ---
@@ -213,7 +218,9 @@ class Api:
         self._window.minimize()
 
     def close_window(self):
-        self._window.destroy()
+        if not self._closing:  # a double-click on X must not close twice (that gave a .NET error dialog)
+            self._closing = True
+            self._window.destroy()
 
     def resize_window(self, width: int, height: int, anchor_right: bool, anchor_bottom: bool):
         """Resize while the pointer drags an edge. The opposite edge stays put."""
