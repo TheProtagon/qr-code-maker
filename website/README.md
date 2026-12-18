@@ -18,9 +18,11 @@ everything runs in the visitor's browser and nothing is uploaded.
 
 - **Open `index.html` directly.** Everything works except offline caching (service workers need http/https).
 - **Local test server:** from this folder, `python -m http.server 8000`, then open http://localhost:8000.
-- **Live:** https://qr-code-maker.qrcodemaker.workers.dev (Cloudflare Workers, static assets only, set in `../wrangler.jsonc`).
-  To publish a change, from the repo root: `npx wrangler@4 deploy` (sign in once with `npx wrangler@4 login`).
-  `.assetsignore` keeps this README off the site.
+- **Live (main address):** https://qrcodemaker-lab.pages.dev (Cloudflare Pages, work account).
+  To publish a change: `powershell -ExecutionPolicy Bypass -File website\deploy.ps1`
+  (sign in once with `npx wrangler@4 login`). The script uploads only the site's files, not this README.
+- **Also live:** https://qr-code-maker.qrcodemaker.workers.dev (Cloudflare Workers, set in `../wrangler.jsonc`;
+  publish with `npx wrangler@4 deploy` from the repo root). `.assetsignore` keeps this README off that copy.
 
 When you change any file, bump `CACHE` in `sw.js` (e.g. `qr-maker-web-1.0.1`) so returning visitors get the new copy. Don't list `index.html` there: Cloudflare redirects it to `/`.
 

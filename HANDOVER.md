@@ -56,7 +56,7 @@ Updated 2026-12-18. The local (desktop) app is finished at **v1.0.0**. The websi
    - The real Windows save/open dialogs and the color picker, clicked by hand. The code paths behind them are tested.
    - Other machines: high-DPI screens, Windows on ARM (the installer is x64 only), and antivirus reactions to the unsigned exe.
 3. **No git remote.** `/security-review` needs one (it compares against `origin`). Push to GitHub or similar to use it and to back up the code.
-4. **Website: live** at https://qr-code-maker.qrcodemaker.workers.dev (Cloudflare Workers, work account; tag `web-v1.0.1`). See `website/README.md` for deploying. Still to test by hand: the browser Save dialog, Safari and Firefox.
+4. **Website: live** at https://qrcodemaker-lab.pages.dev (Cloudflare Pages, work account; publish with `website\deploy.ps1`). An identical copy runs on Workers at https://qr-code-maker.qrcodemaker.workers.dev. See `website/README.md` for deploying. Still to test by hand: the browser Save dialog, Safari and Firefox.
 
 ## Rebuilding
 
