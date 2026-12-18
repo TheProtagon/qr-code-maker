@@ -1,6 +1,6 @@
 // Offline support: keep a copy of the site's files and serve them when there's no connection.
 // Serves the cached copy at once and refreshes it in the background (stale-while-revalidate).
-const CACHE = "qr-maker-web-1.0.1";
+const CACHE = "qr-maker-web-1.0.2";
 const FILES = ["./", "style.css", "app.js", "qr.js", "vendor/qrcode.js", "icon.svg"];
 
 self.addEventListener("install", e => {

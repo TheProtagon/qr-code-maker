@@ -152,10 +152,32 @@ def make_png(payload: str, fg: str = "#000000", bg: str = "#ffffff", ec: str = "
     return img
 
 
+TRIM_TOLERANCE = 24  # how far (per channel) a pixel may differ from the corner colour and still count as margin
+
+
+def trim_logo(logo: Image.Image) -> Image.Image:
+    """Cut away empty margins so the visible artwork fills the logo box.
+
+    Margin is anything (nearly) transparent, or (nearly) the colour of the
+    top-left corner when that corner is opaque, e.g. a white JPG background.
+    """
+    lg = logo.convert("RGBA")
+    alpha = lg.getchannel("A")
+    keep = alpha.point(lambda a: 255 if a > 16 else 0)
+    corner = lg.getpixel((0, 0))
+    if corner[3] > 16:
+        bands = [b.point(lambda v, c=c: 255 if abs(v - c) > TRIM_TOLERANCE else 0)
+                 for b, c in zip(lg.convert("RGB").split(), corner[:3])]
+        differs = Image.merge("RGB", bands).convert("L").point(lambda v: 255 if v else 0)
+        keep = Image.composite(differs, keep, keep)  # opaque pixels must also differ from the corner
+    box = keep.getbbox()
+    return lg.crop(box) if box else lg
+
+
 def _paste_logo(img: Image.Image, logo: Image.Image, bg: str) -> None:
     size = img.width
     target = int(size * LOGO_RATIO)
-    lg = logo.convert("RGBA")
+    lg = trim_logo(logo)
     lg.thumbnail((target, target), Image.LANCZOS)
     pad = max(2, target // 10)
     plate = Image.new("RGBA", (lg.width + 2 * pad, lg.height + 2 * pad), _rgb(bg) + (255,))
@@ -186,7 +208,7 @@ def make_svg(payload: str, fg: str = "#000000", bg: str = "#ffffff", ec: str = "
     ]
     if logo is not None:
         target = n * LOGO_RATIO  # same share of the full image as the PNG
-        lg = logo.convert("RGBA")
+        lg = trim_logo(logo)
         lg.thumbnail((512, 512), Image.LANCZOS)
         w = target
         h = target * lg.height / lg.width

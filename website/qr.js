@@ -120,15 +120,49 @@
    * pngUrl is a copy of at most 512 px, embedded in SVG files.
    */
   function prepareLogo(source, name) {
-    const w = source.width, h = source.height;
-    if (!w || !h) throw new Error("empty image");
+    if (!source.width || !source.height) throw new Error("empty image");
+    const art = trimLogo(source);  // empty margins cut away, so the artwork fills the logo box
+    const w = art.width, h = art.height;
     const [sw, sh] = Math.max(w, h) > LOGO_SVG_MAX ? fit(w, h, LOGO_SVG_MAX) : [w, h];
     const cv = document.createElement("canvas");
     cv.width = sw; cv.height = sh;
     const ctx = cv.getContext("2d");
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(source, 0, 0, sw, sh);
-    return { source, name, width: w, height: h, pngUrl: cv.toDataURL("image/png") };
+    ctx.drawImage(art, 0, 0, sw, sh);
+    return { source, art, name, width: w, height: h, pngUrl: cv.toDataURL("image/png") };
+  }
+
+  const TRIM_TOLERANCE = 24;  // per-channel distance from the corner colour that still counts as margin
+
+  /**
+   * Copy the image onto a canvas cropped to its visible artwork. Margin is anything
+   * (nearly) transparent, or (nearly) the colour of the top-left corner when that
+   * corner is opaque, e.g. a white JPG background. Same rule as the Python app.
+   */
+  function trimLogo(source) {
+    const w = source.width, h = source.height;
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const [cr, cg, cb, ca] = [d[0], d[1], d[2], d[3]];
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (d[i + 3] <= 16) continue;
+        if (ca > 16 && Math.abs(d[i] - cr) <= TRIM_TOLERANCE && Math.abs(d[i + 1] - cg) <= TRIM_TOLERANCE
+            && Math.abs(d[i + 2] - cb) <= TRIM_TOLERANCE) continue;
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    if (x1 < 0 || (x0 === 0 && y0 === 0 && x1 === w - 1 && y1 === h - 1)) return cv;
+    const out = document.createElement("canvas");
+    out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+    out.getContext("2d").drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
   }
 
   // ---------- rendering ----------
@@ -170,7 +204,7 @@
     ctx.fillRect(px, py, pw, ph);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(logo.source, px + pad, py + pad, w, h);
+    ctx.drawImage(logo.art, px + pad, py + pad, w, h);
   }
 
   function makePngBlob(payload, opts) {
