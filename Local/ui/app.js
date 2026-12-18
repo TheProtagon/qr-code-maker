@@ -1,0 +1,113 @@
+// UI logic. QR building lives in Python (qr_core.py) and is reached through window.pywebview.api.
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const LOCK_NOTE = "(locked at 30% while a logo is on, so the code still scans)";
+let kind = "text";
+let hasLogo = false;
+let ecBeforeLogo = "M";
+let seq = 0;
+let timer = null;
+
+// ---------- theme ----------
+const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+function setTheme(t) { document.documentElement.dataset.theme = t; }
+setTheme(prefersDark.matches ? "dark" : "light");
+$("#theme").onclick = () =>
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+// ---------- state ----------
+function state() {
+  const form = $(`.form[data-t="${kind}"]`);
+  const fields = {};
+  $$("input, select, textarea", form).forEach(el => { fields[el.name] = el.value; });
+  return {
+    kind, fields,
+    fg: $("#fg").value, bg: $("#bg").value, ec: $("#ec").value,
+    size: Number($(".sz.on").dataset.px),
+  };
+}
+
+function status(text, isErr = false) {
+  const s = $("#status");
+  s.textContent = text;
+  s.classList.toggle("err", isErr);
+}
+
+// ---------- preview ----------
+function schedule() { clearTimeout(timer); timer = setTimeout(render, 120); }
+
+async function render() {
+  const mine = ++seq;
+  const r = await window.pywebview.api.render(state());
+  if (mine !== seq) return;               // a newer render has started
+  const img = $("#qr"), info = $("#info"), box = $("#preview");
+  info.classList.toggle("err", !!(r.error || r.warn));
+  if (!r.image) {
+    img.hidden = true; box.classList.remove("has");
+    info.textContent = r.error || "Type something to make a code";
+    return;
+  }
+  img.src = r.image; img.hidden = false; box.classList.add("has");
+  info.textContent = r.warn || `Version ${r.version} · ${r.chars} characters`;
+}
+
+// ---------- events ----------
+$$(".tab").forEach(t => t.onclick = () => {
+  $$(".tab").forEach(x => x.classList.toggle("on", x === t));
+  kind = t.dataset.t;
+  $$(".form").forEach(f => f.classList.toggle("on", f.dataset.t === kind));
+  render();
+});
+$$(".form").forEach(f => {
+  f.addEventListener("input", schedule);
+  f.addEventListener("submit", e => e.preventDefault());
+});
+["fg", "bg"].forEach(id => $("#" + id).addEventListener("input", schedule));
+$("#ec").onchange = render;
+
+$("#pwshow").onclick = () => {
+  const pw = $('input[name="pw"]');
+  const show = pw.type === "password";
+  pw.type = show ? "text" : "password";
+  $("#pwshow").textContent = show ? "Hide" : "Show";
+};
+
+$$(".sz").forEach(b => b.onclick = () => {
+  $$(".sz").forEach(x => x.classList.toggle("on", x === b));
+  status(`Export size: ${b.firstChild.textContent.trim()} ${b.querySelector("small").textContent}`);
+});
+
+$("#logo").onclick = async () => {
+  const r = await window.pywebview.api.choose_logo();
+  if (!r) return;
+  if (r.error) return status(r.error, true);
+  if (!hasLogo) ecBeforeLogo = $("#ec").value;
+  hasLogo = true;
+  $("#ec").value = "H"; $("#ec").disabled = true;
+  $("#ecnote").textContent = LOCK_NOTE;
+  $("#logoname").textContent = r.name;
+  $("#rmlogo").hidden = false;
+  status("Logo added. Error correction locked at High (30%).");
+  render();
+};
+$("#rmlogo").onclick = async () => {
+  await window.pywebview.api.remove_logo();
+  hasLogo = false;
+  $("#ec").disabled = false; $("#ec").value = ecBeforeLogo;
+  $("#ecnote").textContent = "";
+  $("#logoname").textContent = "Choose logo image…";
+  $("#rmlogo").hidden = true;
+  status("Logo removed. Error correction unlocked.");
+  render();
+};
+
+async function exportAs(method) {
+  const r = await window.pywebview.api[method](state());
+  if (r) status(r.message, !!r.error);
+}
+$("#png").onclick = () => exportAs("save_png");
+$("#svg").onclick = () => exportAs("save_svg");
+$("#copy").onclick = () => exportAs("copy");
+
+window.addEventListener("pywebviewready", render);

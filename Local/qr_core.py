@@ -80,6 +80,22 @@ def build_sms(phone: str, message: str = "") -> str:
     return f"SMSTO:{phone}:{message}"
 
 
+def build_payload(kind: str, f: dict) -> str:
+    """Build the QR text for a form type ('text', 'wifi', 'contact', 'email', 'sms')."""
+    g = lambda k: (f.get(k) or "").strip() if k not in ("v", "body", "msg", "pw") else (f.get(k) or "")
+    if kind == "text":
+        return build_text(g("v"))
+    if kind == "wifi":
+        return build_wifi(g("ssid"), g("pw"), g("sec") or "WPA")
+    if kind == "contact":
+        return build_vcard(g("name"), g("phone"), g("email"), g("org"), g("url"))
+    if kind == "email":
+        return build_email(g("to"), g("subject"), g("body"))
+    if kind == "sms":
+        return build_sms(g("phone"), g("msg"))
+    raise ValueError(f"Unknown type: {kind}")
+
+
 # ---------- matrix ----------
 
 def make_matrix(payload: str, ec: str = "M") -> list[list[bool]]:
