@@ -3,6 +3,18 @@
 Newest first. Desktop app versions are `x.y.z` (tag `vx.y.z`); website changes are listed under the
 service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbers: `Local/VERSIONING.md`.
 
+## 2.0.0 - not released yet (branch `rust-rewrite`)
+
+The desktop app is rewritten in Rust with a native window (`Rust rewrite/`). Same features and look.
+
+- **Opens in about 0.3 s instead of about 3.7 s, and uses about 7 MB of memory instead of about 231 MB.**
+- **No WebView2 needed.** The app is one exe with no runtime to install, and it draws with software
+  rendering, so it also runs on PCs with basic graphics drivers, virtual machines and Remote Desktop.
+- **The installer shrinks from about 20 MB to 7.2 MB.** It upgrades 1.0.x in place and removes the old
+  Python files.
+- **Colors:** each color has a hex box beside its swatch. The swatch opens the Windows color dialog.
+- The payloads are identical to 1.0.8 (checked against the Python code), and all codes decode with OpenCV.
+
 ## web 1.0.5 - 2026-12-19
 
 - **"Get the Windows app" now downloads the installer from the website itself** (`QRCodeMaker-Setup.exe`,

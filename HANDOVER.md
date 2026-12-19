@@ -2,6 +2,13 @@
 
 Updated 2026-12-19. The local (desktop) app is at **v1.0.8**, which checks GitHub Releases for updates (`Local/updater.py`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` runs fully in the browser; the repo holds web 1.0.4 (service-worker cache `qr-maker-web-1.0.4`), which is not deployed yet. See `CHANGELOG.md` for what changed in each release.
 
+**Rust rewrite (2.0.0, branch `rust-rewrite`, not released):** `Rust rewrite/` holds the desktop app
+rewritten in Rust + Slint. See `Rust rewrite/README.md`. Before merging to `main` and releasing:
+1. Point `website/deploy.ps1` at `Rust rewrite\dist\installer` (it still takes the installer from `Local\dist\installer`).
+2. Update `Local/VERSIONING.md` "Where to change it": the version is now in `Rust rewrite/Cargo.toml` and
+   `Rust rewrite/packaging/installer.iss`.
+3. Retire `Local/` (the Python app) once 2.0.0 is out.
+
 ## Where things are
 
 | Path | What it is |

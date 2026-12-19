@@ -1,0 +1,152 @@
+{
+ "payloads": [
+  {
+   "kind": "text",
+   "fields": {
+    "v": "  https://example.com  "
+   },
+   "payload": "  https://example.com  "
+  },
+  {
+   "kind": "text",
+   "fields": {
+    "v": "h\u00e9llo, \u4e16\u754c \u2713"
+   },
+   "payload": "h\u00e9llo, \u4e16\u754c \u2713"
+  },
+  {
+   "kind": "wifi",
+   "fields": {
+    "ssid": " Home;Net ",
+    "pw": "p@ss:w,o\"rd\\",
+    "sec": "WPA"
+   },
+   "payload": "WIFI:T:WPA;S:Home\\;Net;P:p@ss\\:w\\,o\\\"rd\\\\;;"
+  },
+  {
+   "kind": "wifi",
+   "fields": {
+    "ssid": "Cafe",
+    "pw": "ignored",
+    "sec": "None"
+   },
+   "payload": "WIFI:T:nopass;S:Cafe;;"
+  },
+  {
+   "kind": "wifi",
+   "fields": {
+    "ssid": "Old",
+    "pw": "x",
+    "sec": "WEP"
+   },
+   "payload": "WIFI:T:WEP;S:Old;P:x;;"
+  },
+  {
+   "kind": "wifi",
+   "fields": {
+    "ssid": "",
+    "pw": "x",
+    "sec": "WPA"
+   },
+   "payload": ""
+  },
+  {
+   "kind": "contact",
+   "fields": {
+    "name": " Alex, Kim ",
+    "org": "Acme; Inc\\",
+    "phone": "+1 555 0100",
+    "email": "alex@example.com",
+    "url": "https://example.com"
+   },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Alex\\, Kim\nN:Alex\\, Kim;;;;\nORG:Acme\\; Inc\\\\\nTEL:+1 555 0100\nEMAIL:alex@example.com\nURL:https://example.com\nEND:VCARD"
+  },
+  {
+   "kind": "contact",
+   "fields": {
+    "name": "",
+    "org": "",
+    "phone": "",
+    "email": "",
+    "url": ""
+   },
+   "payload": ""
+  },
+  {
+   "kind": "contact",
+   "fields": {
+    "name": "",
+    "org": "",
+    "phone": "123",
+    "email": "",
+    "url": ""
+   },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:\nN:;;;;\nTEL:123\nEND:VCARD"
+  },
+  {
+   "kind": "email",
+   "fields": {
+    "to": "hello@example.com",
+    "subject": "Hi there & more",
+    "body": "Line 1\nLine 2 \u00fc/~"
+   },
+   "payload": "mailto:hello@example.com?subject=Hi%20there%20%26%20more&body=Line%201%0ALine%202%20%C3%BC/~"
+  },
+  {
+   "kind": "email",
+   "fields": {
+    "to": "a@b.c",
+    "subject": "",
+    "body": ""
+   },
+   "payload": "mailto:a@b.c"
+  },
+  {
+   "kind": "email",
+   "fields": {
+    "to": "",
+    "subject": "x",
+    "body": "y"
+   },
+   "payload": ""
+  },
+  {
+   "kind": "sms",
+   "fields": {
+    "phone": " +1 555 ",
+    "msg": " On my way: soon "
+   },
+   "payload": "SMSTO:+1 555: On my way: soon "
+  },
+  {
+   "kind": "sms",
+   "fields": {
+    "phone": "",
+    "msg": "x"
+   },
+   "payload": ""
+  }
+ ],
+ "contrast": [
+  {
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "ratio": 18.883060964594996
+  },
+  {
+   "fg": "#777777",
+   "bg": "#888888",
+   "ratio": 1.2632533688247014
+  },
+  {
+   "fg": "#ff0000",
+   "bg": "#00ff00",
+   "ratio": 2.9139375476009137
+  },
+  {
+   "fg": "#000000",
+   "bg": "#000000",
+   "ratio": 1.0
+  }
+ ]
+}

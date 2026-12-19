@@ -1,0 +1,666 @@
+﻿// QR code maker: the whole window. Matches the approved design of the Python app (Local/ui).
+// State lives in the AppState global so both layouts (wide and stacked) share it.
+import { LineEdit, TextEdit, ComboBox, ScrollView, Palette } from "std-widgets.slint";
+
+export global Theme {
+    in-out property <bool> dark;
+    out property <color> surface: dark ? #262625 : #ffffff;
+    out property <color> border: dark ? #3a3a38 : #e0e0de;
+    out property <color> border-strong: dark ? #4d4d4a : #c9c9c6;
+    out property <color> text: dark ? #ecebe8 : #1b1b1a;
+    out property <color> muted: dark ? #a2a19c : #6a6a67;
+    out property <color> hover: dark ? #ffffff10 : #0000000d;
+    out property <color> accent-bg: dark ? #1f3a55 : #e3effb;
+    out property <color> accent: dark ? #8cc4f5 : #185fa5;
+    out property <color> danger: dark ? #f2b8b5 : #b3261e;
+}
+
+export global AppState {
+    in property <string> version;
+    // form
+    in-out property <int> kind; // 0 text, 1 wifi, 2 contact, 3 email, 4 sms
+    in-out property <string> v;
+    in-out property <string> ssid;
+    in-out property <string> pw;
+    in-out property <bool> pw-show;
+    in-out property <int> sec-index; // WPA, WEP, None
+    in-out property <string> c-name;
+    in-out property <string> c-org;
+    in-out property <string> c-phone;
+    in-out property <string> c-email;
+    in-out property <string> c-url;
+    in-out property <string> e-to;
+    in-out property <string> e-subject;
+    in-out property <string> e-body;
+    in-out property <string> s-phone;
+    in-out property <string> s-msg;
+    // style
+    in-out property <string> fg-hex: "#111111";
+    in-out property <string> bg-hex: "#ffffff";
+    in property <color> fg-color: #111111;
+    in property <color> bg-color: #ffffff;
+    in-out property <int> ec-index: 1;
+    in property <bool> has-logo;
+    in property <string> logo-name: "Choose logo image…";
+    in-out property <int> size-index: 2;
+    // output
+    in property <image> preview;
+    in property <bool> has-image;
+    in property <string> info: "Type something to make a code";
+    in property <bool> info-err;
+    in-out property <string> status: "Ready";
+    in-out property <bool> status-err;
+    // update banner
+    in property <bool> update-visible;
+    in property <string> update-msg;
+    in property <string> update-now-text: "Update now";
+    in property <bool> update-busy;
+
+    callback changed();        // typed: render after a short pause
+    callback render-now();
+    callback pick-color(int);  // 0 code, 1 background
+    callback color-edited(int);
+    callback choose-logo();
+    callback remove-logo();
+    callback save-png();
+    callback save-svg();
+    callback copy();
+    callback check-updates();
+    callback update-now();
+    callback update-later();
+    callback update-skip();
+    callback minimize();
+    callback close();
+    callback drag-window();
+    callback start-resize(string);
+    callback resized();
+}
+
+// ---------- small parts ----------
+
+component Icon inherits Text {
+    font-family: "Segoe MDL2 Assets";
+    font-size: 14px;
+    vertical-alignment: center;
+    horizontal-alignment: center;
+}
+
+component Ghost inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <color> fg: Theme.muted;
+    in property <color> hover-bg: Theme.hover;
+    in property <color> hover-fg: fg;
+    in property <length> h: 36px;
+    in property <length> min-w: 0px;
+    callback clicked;
+    height: h;
+    min-width: max(min-w, lay.min-width);
+    border-radius: 8px;
+    background: ta.has-hover ? hover-bg : transparent;
+    lay := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        alignment: center;
+        if root.icon != "": Icon { text: root.icon; color: ta.has-hover ? root.hover-fg : root.fg; }
+        if root.text != "": Text {
+            text: root.text;
+            color: ta.has-hover ? root.hover-fg : root.fg;
+            font-size: 15px;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Btn inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 44px;
+    min-width: lay.min-width;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: primary ? Theme.accent : Theme.border-strong;
+    background: primary ? (ta.has-hover ? Theme.accent.brighter(10%) : Theme.accent) : (ta.has-hover ? Theme.hover : transparent);
+    opacity: enabled ? 1 : 0.6;
+    lay := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 6px;
+        alignment: center;
+        if root.icon != "": Icon { text: root.icon; color: root.primary ? Theme.surface : Theme.text; }
+        Text {
+            text: root.text;
+            color: root.primary ? Theme.surface : Theme.text;
+            font-weight: root.primary ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <int> index;
+    height: 40px;
+    min-width: t.preferred-width + 12px;
+    preferred-width: t.preferred-width + 28px;
+    border-radius: 8px;
+    property <bool> on: AppState.kind == index;
+    background: on ? Theme.accent-bg : (ta.has-hover ? Theme.hover : transparent);
+    t := Text {
+        text: root.text;
+        color: root.on ? Theme.accent : Theme.muted;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            AppState.kind = root.index;
+            AppState.render-now();
+        }
+    }
+}
+
+component SizeBtn inherits Rectangle {
+    in property <string> label;
+    in property <int> px;
+    in property <int> index;
+    property <bool> on: AppState.size-index == index;
+    border-radius: 6px;
+    min-height: 50px;
+    background: on ? Theme.accent-bg : (ta.has-hover ? Theme.hover : transparent);
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: root.label;
+            font-size: 15px;
+            color: root.on ? Theme.accent : Theme.text;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: "(" + root.px + " px)";
+            font-size: 13px;
+            color: root.on ? Theme.accent : Theme.muted;
+            horizontal-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            AppState.size-index = root.index;
+            AppState.status = "Export size: " + root.label + " (" + root.px + " px)";
+            AppState.status-err = false;
+        }
+    }
+}
+
+component Lbl inherits Text {
+    color: Theme.muted;
+    font-size: 15px;
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    spacing: 5px;
+    padding-top: 10px;
+    Lbl { text: root.label; }
+    @children
+}
+
+component Hairline inherits Rectangle {
+    height: 1px;
+    background: Theme.border;
+}
+
+component Swatch inherits Rectangle {
+    in property <color> c;
+    callback clicked;
+    width: 44px;
+    height: 34px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    background: Theme.surface;
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: parent.height - 8px;
+        border-radius: 3px;
+        background: root.c;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// ---------- the two columns ----------
+
+component LeftPanel inherits VerticalLayout {
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+    spacing: 0px;
+    alignment: start;
+    in property <bool> two-rows; // set by the window when the column is too narrow for one row of tabs
+
+    if !root.two-rows: HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        Tab { text: "Text / URL"; index: 0; }
+        Tab { text: "Wi-Fi"; index: 1; }
+        Tab { text: "Contact"; index: 2; }
+        Tab { text: "Email"; index: 3; }
+        Tab { text: "SMS"; index: 4; }
+    }
+    if root.two-rows: VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            Tab { text: "Text / URL"; index: 0; }
+            Tab { text: "Wi-Fi"; index: 1; }
+            Tab { text: "Contact"; index: 2; }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            Tab { text: "Email"; index: 3; }
+            Tab { text: "SMS"; index: 4; }
+        }
+    }
+
+    VerticalLayout {
+        min-height: 150px;
+        alignment: start;
+        if AppState.kind == 0: Field {
+            label: "Text or link";
+            TextEdit {
+                height: 92px;
+                text <=> AppState.v;
+                placeholder-text: "https://example.com";
+                wrap: word-wrap;
+                edited => { AppState.changed(); }
+            }
+        }
+        if AppState.kind == 1: VerticalLayout {
+            Field {
+                label: "Network name";
+                LineEdit { text <=> AppState.ssid; placeholder-text: "HomeWiFi"; edited => { AppState.changed(); } }
+            }
+            Field {
+                label: "Password";
+                HorizontalLayout {
+                    spacing: 6px;
+                    LineEdit {
+                        text <=> AppState.pw;
+                        input-type: AppState.pw-show ? InputType.text : InputType.password;
+                        edited => { AppState.changed(); }
+                    }
+                    Ghost {
+                        text: AppState.pw-show ? "Hide" : "Show";
+                        h: 32px;
+                        min-w: 64px;
+                        clicked => { AppState.pw-show = !AppState.pw-show; }
+                    }
+                }
+            }
+            Field {
+                label: "Security";
+                ComboBox {
+                    model: ["WPA", "WEP", "None (open)"];
+                    current-index <=> AppState.sec-index;
+                    selected => { AppState.render-now(); }
+                }
+            }
+        }
+        if AppState.kind == 2: VerticalLayout {
+            HorizontalLayout {
+                spacing: 10px;
+                Field { label: "Name"; LineEdit { text <=> AppState.c-name; placeholder-text: "Alex Kim"; edited => { AppState.changed(); } } }
+                Field { label: "Company"; LineEdit { text <=> AppState.c-org; placeholder-text: "Acme"; edited => { AppState.changed(); } } }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Field { label: "Phone"; LineEdit { text <=> AppState.c-phone; placeholder-text: "+1 555 0100"; edited => { AppState.changed(); } } }
+                Field { label: "Email"; LineEdit { text <=> AppState.c-email; placeholder-text: "alex@example.com"; edited => { AppState.changed(); } } }
+            }
+            Field { label: "Website"; LineEdit { text <=> AppState.c-url; placeholder-text: "https://example.com"; edited => { AppState.changed(); } } }
+        }
+        if AppState.kind == 3: VerticalLayout {
+            Field { label: "To"; LineEdit { text <=> AppState.e-to; placeholder-text: "hello@example.com"; edited => { AppState.changed(); } } }
+            Field { label: "Subject"; LineEdit { text <=> AppState.e-subject; placeholder-text: "Hi"; edited => { AppState.changed(); } } }
+            Field {
+                label: "Message";
+                TextEdit { height: 68px; text <=> AppState.e-body; wrap: word-wrap; edited => { AppState.changed(); } }
+            }
+        }
+        if AppState.kind == 4: VerticalLayout {
+            Field { label: "Phone"; LineEdit { text <=> AppState.s-phone; placeholder-text: "+1 555 0100"; edited => { AppState.changed(); } } }
+            Field {
+                label: "Message";
+                TextEdit { height: 68px; text <=> AppState.s-msg; placeholder-text: "On my way"; wrap: word-wrap; edited => { AppState.changed(); } }
+            }
+        }
+    }
+
+    // style
+    VerticalLayout {
+        padding-top: 14px;
+        spacing: 0px;
+        Hairline { }
+        Field {
+            label: "Colors";
+            // Two equal halves: [swatch][#hex] under "Code" and under "Background".
+            HorizontalLayout {
+                spacing: 14px;
+                VerticalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text { text: "Code"; color: Theme.text; font-size: 15px; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Swatch { c: AppState.fg-color; clicked => { AppState.pick-color(0); } }
+                        LineEdit {
+                            min-width: 70px;
+                            horizontal-stretch: 1;
+                            text <=> AppState.fg-hex;
+                            edited => { AppState.color-edited(0); }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text { text: "Background"; color: Theme.text; font-size: 15px; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Swatch { c: AppState.bg-color; clicked => { AppState.pick-color(1); } }
+                        LineEdit {
+                            min-width: 70px;
+                            horizontal-stretch: 1;
+                            text <=> AppState.bg-hex;
+                            edited => { AppState.color-edited(1); }
+                        }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 5px;
+            padding-top: 10px;
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Lbl { text: "Error correction"; }
+                if AppState.has-logo: Text {
+                    text: "(locked at 30% while a logo is on, so the code still scans)";
+                    font-size: 13px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            ComboBox {
+                model: ["Low (7%)", "Medium (15%)", "Quartile (25%)", "High (30%)"];
+                current-index <=> AppState.ec-index;
+                enabled: !AppState.has-logo;
+                selected => { AppState.render-now(); }
+            }
+        }
+        Field {
+            label: "Logo";
+            HorizontalLayout {
+                spacing: 8px;
+                Btn {
+                    horizontal-stretch: 1;
+                    icon: "\u{EB9F}";
+                    text: AppState.logo-name;
+                    clicked => { AppState.choose-logo(); }
+                }
+                if AppState.has-logo: Btn {
+                    width: 44px;
+                    icon: "\u{E711}";
+                    clicked => { AppState.remove-logo(); }
+                }
+            }
+        }
+    }
+}
+
+component RightPanel inherits VerticalLayout {
+    in property <length> avail;
+    padding: 16px;
+    spacing: 0px;
+    alignment: start;
+    property <length> side: max(120px, min(275px, avail - 32px));
+
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: root.side;
+            height: root.side;
+            border-radius: 8px;
+            clip: true;
+            background: Theme.dark && !AppState.has-image ? #333331 : #ffffff;
+            if AppState.has-image: Image {
+                width: parent.width;
+                height: parent.height;
+                source: AppState.preview;
+                image-rendering: pixelated;
+                image-fit: contain;
+            }
+        }
+    }
+    Text {
+        text: AppState.info;
+        color: AppState.info-err ? Theme.danger : Theme.muted;
+        font-size: 15px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        min-height: 21px;
+    }
+    VerticalLayout {
+        padding-top: 10px;
+        spacing: 5px;
+        Lbl { text: "Size"; }
+        Rectangle {
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            border-radius: 8px;
+            HorizontalLayout {
+                padding: 4px;
+                spacing: 4px;
+                SizeBtn { label: "Small"; px: 256; index: 0; horizontal-stretch: 1; }
+                SizeBtn { label: "Medium"; px: 512; index: 1; horizontal-stretch: 1; }
+                SizeBtn { label: "Large"; px: 1024; index: 2; horizontal-stretch: 1; }
+                SizeBtn { label: "Print"; px: 2048; index: 3; horizontal-stretch: 1; }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-top: 12px;
+        spacing: 8px;
+        Btn { icon: "\u{E896}"; text: "PNG"; horizontal-stretch: 1; clicked => { AppState.save-png(); } }
+        Btn { icon: "\u{E943}"; text: "SVG"; horizontal-stretch: 1; clicked => { AppState.save-svg(); } }
+        Btn { icon: "\u{E8C8}"; text: "Copy"; horizontal-stretch: 1; clicked => { AppState.copy(); } }
+    }
+}
+
+// ---------- window ----------
+
+export component AppWindow inherits Window {
+    title: "QR code maker " + AppState.version;
+    icon: @image-url("../packaging/icon.png");
+    no-frame: true;
+    preferred-width: 760px;
+    preferred-height: 720px;
+    min-width: 480px;
+    min-height: 560px;
+    background: Theme.surface;
+    default-font-family: "Segoe UI";
+    default-font-size: 16px;
+
+    property <bool> dark: Theme.dark;
+    init => { Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light; }
+    changed dark => { Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light; }
+    changed width => { AppState.resized(); }
+    changed height => { AppState.resized(); }
+
+    property <bool> wide: root.width >= 620px;
+    property <length> left-w: (root.width - 1px) * 1.05 / 2.05;
+
+    // Pinned to the window, so the layout's size doesn't feed back into the window (binding loop).
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        // title bar: drag anywhere that isn't a button
+        Rectangle {
+            height: 52px;
+            TouchArea {
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+                        AppState.drag-window();
+                    }
+                }
+            }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 8px;
+                spacing: 10px;
+                Icon { text: "\u{ED14}"; font-size: 20px; color: Theme.text; }
+                Text {
+                    text: "QR code maker";
+                    font-size: 17px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: "v" + AppState.version;
+                    font-size: 14px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                HorizontalLayout {
+                    spacing: 4px;
+                    alignment: end;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    if root.width >= 560px: Ghost { text: "Check for updates"; clicked => { AppState.check-updates(); } }
+                    Ghost {
+                        icon: "\u{E706}";
+                        text: root.width >= 560px ? "Light / dark" : "";
+                        clicked => { Theme.dark = !Theme.dark; }
+                    }
+                    Ghost { icon: "\u{E921}"; min-w: 40px; clicked => { AppState.minimize(); } }
+                    Ghost {
+                        icon: "\u{E8BB}";
+                        min-w: 40px;
+                        hover-bg: #c42b1c;
+                        hover-fg: #ffffff;
+                        clicked => { AppState.close(); }
+                    }
+                }
+            }
+        }
+
+        if AppState.update-visible: Rectangle {
+            background: Theme.accent-bg;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 8px;
+                Text {
+                    text: AppState.update-msg;
+                    color: Theme.accent;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+                Btn { primary: true; text: AppState.update-now-text; enabled: !AppState.update-busy; clicked => { AppState.update-now(); } }
+                Ghost { text: "Later"; fg: Theme.accent; clicked => { AppState.update-later(); } }
+                Ghost { text: "Skip this version"; fg: Theme.accent; clicked => { AppState.update-skip(); } }
+            }
+        }
+
+        Hairline { }
+
+        // Wide: two columns that each scroll on their own, so the preview never moves.
+        if root.wide: HorizontalLayout {
+            vertical-stretch: 1;
+            ScrollView {
+                width: root.left-w;
+                content-width: self.visible-width;
+                content-height: lp.preferred-height;
+                lp := LeftPanel { width: parent.width; two-rows: root.left-w < 360px; }
+            }
+            Rectangle { width: 1px; background: Theme.border; }
+            ScrollView {
+                content-width: self.visible-width;
+                content-height: rp.preferred-height;
+                rp := RightPanel { width: parent.width; avail: parent.width; }
+            }
+        }
+        // Narrow windows: stack the two columns.
+        if !root.wide: ScrollView {
+            vertical-stretch: 1;
+            content-width: self.visible-width;
+            content-height: stack.preferred-height;
+            stack := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                LeftPanel { }
+                Hairline { }
+                RightPanel { avail: parent.width; }
+            }
+        }
+
+        Hairline { }
+        HorizontalLayout {
+            height: 36px;
+            padding-left: 16px;
+            padding-right: 16px;
+            Text {
+                text: AppState.status;
+                color: AppState.status-err ? Theme.danger : Theme.muted;
+                font-size: 15px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    // resize edges (the window has no Windows frame)
+    TouchArea { x: 14px; y: 0; width: root.width - 28px; height: 5px; mouse-cursor: ns-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("n"); } } }
+    TouchArea { x: 14px; y: root.height - 5px; width: root.width - 28px; height: 5px; mouse-cursor: ns-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("s"); } } }
+    TouchArea { x: 0; y: 14px; width: 5px; height: root.height - 28px; mouse-cursor: ew-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("w"); } } }
+    TouchArea { x: root.width - 5px; y: 14px; width: 5px; height: root.height - 28px; mouse-cursor: ew-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("e"); } } }
+    TouchArea { x: 0; y: 0; width: 14px; height: 14px; mouse-cursor: nwse-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("nw"); } } }
+    TouchArea { x: root.width - 14px; y: root.height - 14px; width: 14px; height: 14px; mouse-cursor: nwse-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("se"); } } }
+    TouchArea { x: root.width - 14px; y: 0; width: 14px; height: 14px; mouse-cursor: nesw-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("ne"); } } }
+    TouchArea { x: 0; y: root.height - 14px; width: 14px; height: 14px; mouse-cursor: nesw-resize; pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { AppState.start-resize("sw"); } } }
+}
