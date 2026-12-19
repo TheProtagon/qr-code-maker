@@ -2,14 +2,16 @@
 
 use image::RgbImage;
 use std::path::PathBuf;
-use windows_sys::Win32::Foundation::{GlobalFree, HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows_sys::Win32::Foundation::{GlobalFree, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DefWindowProcW, GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_STYLE, STYLESTRUCT, SWP_FRAMECHANGED,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WM_NCACTIVATE, WM_NCPAINT, WM_SETICON, WM_SETTEXT,
-    WM_STYLECHANGING, WS_CAPTION, WS_VISIBLE,
+    DefWindowProcW, GetWindowLongPtrW, GetWindowRect, IsZoomed, SetWindowLongPtrW, SetWindowPos, GWL_STYLE, MINMAXINFO,
+    STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WM_GETMINMAXINFO,
+    WM_NCACTIVATE, WM_NCPAINT, WM_SETICON, WM_SETTEXT, WM_STYLECHANGING, WS_CAPTION, WS_VISIBLE,
 };
-use windows_sys::Win32::Graphics::Gdi::{CreatePolygonRgn, SetWindowRgn, WINDING};
+use windows_sys::Win32::Graphics::Gdi::{
+    CreatePolygonRgn, GetMonitorInfoW, MonitorFromWindow, SetWindowRgn, MONITORINFO, MONITOR_DEFAULTTONEAREST, WINDING,
+};
 use windows_sys::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
 use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use windows_sys::Win32::UI::Controls::Dialogs::{ChooseColorW, CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW};
@@ -116,6 +118,10 @@ pub fn round_corners(hwnd: HWND, width: i32, height: i32, scale: f64) {
     }
     let pts = squircle_points(width, height, CORNER_RADIUS * scale);
     unsafe {
+        if IsZoomed(hwnd) != 0 {
+            SetWindowRgn(hwnd, std::ptr::null_mut(), 1); // maximized: square corners, like other apps
+            return;
+        }
         let rgn = CreatePolygonRgn(pts.as_ptr(), pts.len() as i32, WINDING);
         if !rgn.is_null() {
             SetWindowRgn(hwnd, rgn, 1); // the system owns rgn now
@@ -137,6 +143,21 @@ unsafe extern "system" fn frame_guard(
     const WM_NCUAHDRAWCAPTION: u32 = 0x00AE; // themed caption/frame drawing (undocumented)
     const WM_NCUAHDRAWFRAME: u32 = 0x00AF;
     match msg {
+        // A frameless window with a resize border maximizes to the monitor size plus that border, so
+        // it overhangs every edge. Maximize to the monitor's work area instead (taskbar stays visible).
+        WM_GETMINMAXINFO => {
+            let r = DefSubclassProc(hwnd, msg, wparam, lparam); // keeps winit's minimum size
+            let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if !mon.is_null() && GetMonitorInfoW(mon, &mut mi) != 0 {
+                let mmi = &mut *(lparam as *mut MINMAXINFO);
+                let (w, m) = (mi.rcWork, mi.rcMonitor);
+                mmi.ptMaxPosition = POINT { x: w.left - m.left, y: w.top - m.top };
+                mmi.ptMaxSize = POINT { x: w.right - w.left, y: w.bottom - w.top };
+            }
+            r
+        }
         // winit keeps WS_CAPTION on frameless windows (hidden via WM_NCCALCSIZE), and Windows' move
         // loop then draws caption buttons over the app. Strip it whenever winit sets the style.
         WM_STYLECHANGING if wparam as i32 == GWL_STYLE => {
@@ -172,6 +193,33 @@ pub fn guard_frame(hwnd: HWND) {
     }
 }
 
+/// Shrink and move the window so it fits on its monitor's work area (a 720 px window is taller
+/// than a 1080p screen at 150% scale), keeping a small margin.
+pub fn fit_to_work_area(hwnd: HWND) {
+    if hwnd.is_null() {
+        return;
+    }
+    unsafe {
+        let mut r: RECT = std::mem::zeroed();
+        let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        let mut mi: MONITORINFO = std::mem::zeroed();
+        mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetWindowRect(hwnd, &mut r) == 0 || mon.is_null() || GetMonitorInfoW(mon, &mut mi) == 0 {
+            return;
+        }
+        let wa = mi.rcWork;
+        let margin = 8;
+        let (w, h) = (r.right - r.left, r.bottom - r.top);
+        let nw = w.min(wa.right - wa.left - 2 * margin);
+        let nh = h.min(wa.bottom - wa.top - 2 * margin);
+        let nx = r.left.min(wa.right - margin - nw).max(wa.left + margin);
+        let ny = r.top.min(wa.bottom - margin - nh).max(wa.top + margin);
+        if (nx, ny, nw, nh) != (r.left, r.top, w, h) {
+            SetWindowPos(hwnd, std::ptr::null_mut(), nx, ny, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+}
+
 /// Open the Windows colour dialog. Returns "#rrggbb", or None if cancelled.
 pub fn choose_color(owner: HWND, current: &str) -> Option<String> {
     static mut CUSTOM: [u32; 16] = [0x00FF_FFFF; 16];
@@ -191,6 +239,12 @@ pub fn choose_color(owner: HWND, current: &str) -> Option<String> {
 
 fn crate_core_rgb(hex: &str) -> [u8; 3] {
     qrmaker::core::rgb(qrmaker::core::valid_color(hex, "#000000"))
+}
+
+/// The user's double-click speed (Control Panel > Mouse).
+pub fn double_click_time() -> std::time::Duration {
+    let ms = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() };
+    std::time::Duration::from_millis(if ms == 0 { 500 } else { ms as u64 })
 }
 
 /// Open a web page in the default browser.

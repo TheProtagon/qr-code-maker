@@ -567,7 +567,12 @@ export component AppWindow inherits Window {
                     alignment: end;
                     padding-top: 8px;
                     padding-bottom: 8px;
-                    if root.width >= 560px: Ghost { text: "Check for updates"; clicked => { AppState.check-updates(); } }
+                    // Narrow windows keep the button, as an icon only.
+                    Ghost {
+                        icon: root.width >= 560px ? "" : "\u{E895}";
+                        text: root.width >= 560px ? "Check for updates" : "";
+                        clicked => { AppState.check-updates(); }
+                    }
                     Ghost {
                         icon: "\u{E706}";
                         text: root.width >= 560px ? "Light / dark" : "";

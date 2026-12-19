@@ -72,8 +72,8 @@ impl Snapshot {
         Snapshot {
             kind,
             fields: f,
-            fg: core::valid_color(&s.get_fg_hex(), "#111111").to_string(),
-            bg: core::valid_color(&s.get_bg_hex(), "#ffffff").to_string(),
+            fg: color_or(&s.get_fg_hex(), "#111111"),
+            bg: color_or(&s.get_bg_hex(), "#ffffff"),
             ec,
             size: SIZES[s.get_size_index().clamp(0, 3) as usize],
         }
@@ -93,6 +93,13 @@ struct App {
     ec_before_logo: i32,
     prefs: Prefs,
     found: Option<Release>,
+}
+
+/// The typed hex colour as "#rrggbb", forgiving spaces, a missing '#' and capitals; else the default.
+fn color_or(typed: &str, default: &str) -> String {
+    let t = typed.trim();
+    let t = format!("#{}", t.strip_prefix('#').unwrap_or(t)).to_ascii_lowercase();
+    core::valid_color(&t, default).to_string()
 }
 
 fn hwnd_of(ui: &AppWindow) -> windows_sys::Win32::Foundation::HWND {
@@ -157,6 +164,9 @@ fn run() -> Result<(), slint::PlatformError> {
                                 let warn = core::contrast_ratio(&snap.fg, &snap.bg) < 3.0;
                                 Ok(Some((buf, core::version_of(&m), payload.chars().count(), warn)))
                             }
+                            _ if logo.is_some() => {
+                                Err("Too much text for one code with a logo. Shorten it, or remove the logo.")
+                            }
                             _ => Err("Too much text for one code. Shorten it, or lower error correction."),
                         }
                     };
@@ -212,7 +222,7 @@ fn run() -> Result<(), slint::PlatformError> {
             let Some(ui) = ui_weak.upgrade() else { return };
             let s = ui.global::<AppState>();
             let to_color = |hex: &str, default: &str| {
-                let [r, g, b] = core::rgb(core::valid_color(hex.trim(), default));
+                let [r, g, b] = core::rgb(&color_or(hex, default));
                 slint::Color::from_rgb_u8(r, g, b)
             };
             s.set_fg_color(to_color(&s.get_fg_hex(), "#111111"));
@@ -475,9 +485,19 @@ fn run() -> Result<(), slint::PlatformError> {
     });
     {
         let ui_weak = ui.as_weak();
+        // The bar is client area to Windows, so it never sees a caption double-click: spot it here.
+        let last_press = std::cell::Cell::new(None::<std::time::Instant>);
         state.on_drag_window(move || {
             use slint::winit_030::WinitWindowAccessor;
             if let Some(ui) = ui_weak.upgrade() {
+                let now = std::time::Instant::now();
+                if last_press.get().is_some_and(|t| now - t <= win::double_click_time()) {
+                    last_press.set(None);
+                    let w = ui.window();
+                    w.set_maximized(!w.is_maximized());
+                    return;
+                }
+                last_press.set(Some(now));
                 ui.window().with_winit_window(|w| {
                     let _ = w.drag_window();
                 });
@@ -535,6 +555,7 @@ fn run() -> Result<(), slint::PlatformError> {
                 return;
             }
             win::guard_frame(hwnd);
+            win::fit_to_work_area(hwnd);
             cut();
             if let Some(t) = ready.upgrade() {
                 t.stop();

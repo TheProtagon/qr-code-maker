@@ -13,6 +13,11 @@ The desktop app is rewritten in Rust with a native window (`Rust rewrite/`). Sam
 - **The installer shrinks from about 20 MB to 7.2 MB.** It upgrades 1.0.x in place and removes the old
   Python files.
 - **Colors:** each color has a hex box beside its swatch. The swatch opens the Windows color dialog.
+- **Window:** double-click the title bar to maximize or restore. A maximized window fills the screen
+  above the taskbar, with square corners; dragging the bar restores it. At high display scaling (150%
+  on a 1080p screen) the window shrinks at startup to fit the screen.
+- Hex boxes accept `FF0000`, ` #ff0000 ` and capitals. With a logo, the "too much text" message says
+  to remove the logo (error correction is locked then). Narrow windows keep Check for updates as an icon.
 - The payloads are identical to 1.0.8 (checked against the Python code), and all codes decode with OpenCV.
 
 ## web 1.0.5 - 2026-12-19
