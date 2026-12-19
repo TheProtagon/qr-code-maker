@@ -125,4 +125,6 @@ button.icon { width: 44px; padding: 0; }
   background: var(--accent-bg); color: var(--accent); font-size: 15px; font-weight: 600; text-decoration: none;
 }
 .dl:hover { filter: brightness(.95); }
+.gh { padding: 0 8px; font-size: 13px; color: var(--muted); text-decoration: none; }
+.gh:hover { text-decoration: underline; }
 @media (max-width: 520px) { .dl { padding: 0 8px; font-size: 14px; } }

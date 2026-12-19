@@ -3,6 +3,13 @@
 Newest first. Desktop app versions are `x.y.z` (tag `vx.y.z`); website changes are listed under the
 service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbers: `Local/VERSIONING.md`.
 
+## web 1.0.5 - 2026-12-19
+
+- **"Get the Windows app" now downloads the installer from the website itself** (`QRCodeMaker-Setup.exe`,
+  hosted on Cloudflare Pages), not a GitHub page. A small "GitHub" link next to it is for people who want
+  the portable zip or the source. `deploy.ps1` copies the newest installer into the upload; the service
+  worker never caches `.exe` files. Service-worker cache is `qr-maker-web-1.0.5`.
+
 ## 1.0.8 / web 1.0.4 - 2026-12-19
 
 Bug-fix release found by a full sweep of the desktop app and the website. Nothing new is added.
