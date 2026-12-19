@@ -1,11 +1,17 @@
 # QR code maker: handover
 
-Updated 2026-12-19. The local (desktop) app is at **v1.0.8**, which checks GitHub Releases for updates (`Local/updater.py`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` runs fully in the browser; the repo holds web 1.0.4 (service-worker cache `qr-maker-web-1.0.4`), which is not deployed yet. See `CHANGELOG.md` for what changed in each release.
+Updated 2026-12-20. The desktop app is at **v2.0.0**, rewritten in Rust + Slint in `Rust rewrite/` (see `Rust rewrite/README.md`). It checks GitHub Releases for updates (`Rust rewrite/src/updater.rs`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` runs fully in the browser; the repo holds web 1.0.4 (service-worker cache `qr-maker-web-1.0.4`), which is not deployed yet. See `CHANGELOG.md` for what changed in each release.
+
+**`Local/` is the retired Python app (1.0.x).** Keep it for reference until 2.0.0 has been out a while; its
+`qr_core.py` is still the reference the Rust tests and the website follow. New desktop work goes in `Rust rewrite/`.
+`website/deploy.ps1` takes the installer from `Rust rewrite\dist\installer`. Thai guides: `install-guide.html`
+and `update-guide.html` (render to the PNGs beside them at 1600 px wide).
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
+| `Rust rewrite/` | **The desktop app (2.0.0+).** `src/core.rs` (QR logic), `src/updater.rs`, `src/win.rs` (window, clipboard), `ui/app.slint`, `packaging/build.ps1` + `installer.iss`. Output in `dist/installer/`. The `Local/` rows below are the retired Python app. |
 | `Local/qr_core.py` | All QR logic (no UI): payload builders, PNG/SVG rendering, logo, contrast check. The website should follow the same rules. |
 | `Local/app.py` | Desktop entry point. Opens the pywebview window and answers the page's calls (preview, logo, save, copy). `APP_VERSION` lives here. |
 | `Local/ui/` | The interface: `index.html`, `style.css`, `app.js`. Starting point for the website. |

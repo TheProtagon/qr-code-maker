@@ -3,6 +3,30 @@
 Newest first. Desktop app versions are `x.y.z` (tag `vx.y.z`); website changes are listed under the
 service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbers: `Local/VERSIONING.md`.
 
+## 2.0.0 - 2026-12-20
+
+The desktop app is rewritten in Rust with a native window (`Rust rewrite/`). Same features and look.
+
+- **Opens in about 0.3 s instead of about 3.7 s, and uses about 7 MB of memory instead of about 231 MB.**
+- **No WebView2 needed.** The app is one exe with no runtime to install, and it draws with software
+  rendering, so it also runs on PCs with basic graphics drivers, virtual machines and Remote Desktop.
+- **The installer shrinks from about 20 MB to 7.2 MB.** It upgrades 1.0.x in place and removes the old
+  Python files.
+- **Colors:** each color has a hex box beside its swatch. The swatch opens the Windows color dialog.
+- **Window:** double-click the title bar to maximize or restore. A maximized window fills the screen
+  above the taskbar, with square corners; dragging the bar restores it. At high display scaling (150%
+  on a 1080p screen) the window shrinks at startup to fit the screen.
+- Hex boxes accept `FF0000`, ` #ff0000 ` and capitals. With a logo, the "too much text" message says
+  to remove the logo (error correction is locked then). Narrow windows keep Check for updates as an icon.
+- **Upgrading from 1.0.x:** tested end to end with the 1.0.8 app's own updater code: it finds 2.0.0,
+  checks the SHA-256, the installer closes the open Python app, removes `_internal` and the old WebView2
+  cache, keeps the shortcuts and reopens the new app in about 1 s. Remembered "Skip"/"Later" choices
+  start fresh: the Python app deleted its data folder (with `update.json`) whenever it closed (pywebview
+  private mode), so 1.0.x never kept them past a restart. 2.0.0 keeps them, and recreates the folder if
+  a closing 1.0.x copy removes it during the switch. After an all-users install the updater reopens the
+  app as the normal user, not elevated.
+- The payloads are identical to 1.0.8 (checked against the Python code), and all codes decode with OpenCV.
+
 ## web 1.0.5 - 2026-12-19
 
 - **"Get the Windows app" now downloads the installer from the website itself** (`QRCodeMaker-Setup.exe`,

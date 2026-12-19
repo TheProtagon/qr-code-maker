@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<!-- Source of install-guide.png (render at 1600 px wide). Same style as update-guide.html. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; padding: 36px; background: #f3f4f7; color: #1f2430;
+    font-family: "Segoe UI", "Leelawadee UI", Tahoma, sans-serif; font-size: 25px; line-height: 1.4;
+  }
+  h1 { font-size: 44px; font-weight: 700; display: inline; }
+  .sub { color: #5b6170; font-size: 24px; margin-left: 22px; }
+  .top { margin-bottom: 24px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { background: #fff; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+          box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .head { padding: 20px 26px 16px; color: #fff; }
+  .head b { display: block; font-size: 34px; line-height: 1.25; }
+  .head span { font-size: 22px; opacity: .95; }
+  .blue { background: #2563eb; } .green { background: #16a34a; }
+  .body { padding: 20px 26px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+  .step { display: flex; align-items: flex-start; gap: 14px; }
+  .n { flex: none; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 700;
+       display: flex; align-items: center; justify-content: center; font-size: 22px; margin-top: 2px; }
+  .blue-n { background: #2563eb; } .green-n { background: #16a34a; } .dark-n { background: #1e2433; }
+  .k { background: #eef0f4; border-radius: 6px; padding: 1px 9px; font-weight: 700; white-space: nowrap; }
+  .note { background: #fff6e0; border-radius: 10px; padding: 12px 16px; font-size: 22px; }
+  .note b { color: #9a5b00; }
+  .note ul { margin: 4px 0 0 26px; }
+  .foot { border-top: 1px solid #e6e8ee; padding: 13px 26px; font-size: 22px; color: #3b4150; }
+  .foot b { color: #1f2430; }
+  .strip { margin-top: 24px; background: #fff; border-radius: 18px; overflow: hidden; }
+  .strip .head { background: #1e2433; padding: 16px 26px; }
+  .strip .head b { display: inline; font-size: 32px; } .strip .head span { margin-left: 16px; }
+  .use { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding: 20px 26px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>QR code maker — ติดตั้งและใช้งาน</h1>
+    <span class="sub">เวอร์ชัน 2.0.0 · เลือก Installer หรือ Portable · Windows 10 / 11 (64-bit)</span>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <div class="head blue"><b>Installer</b><span>ติดตั้งลงเครื่อง · มีไอคอนใน Start menu · อัปเดตตัวเองได้</span></div>
+      <div class="body">
+        <div class="step"><div class="n blue-n">1</div><div>ดับเบิลคลิก <span class="k">QRCodeMaker-Setup-2.0.0.exe</span></div></div>
+        <div class="step"><div class="n blue-n">2</div><div>ถ้าขึ้นจอสีฟ้า กด <span class="k">More info</span> แล้วกด <span class="k">Run anyway</span></div></div>
+        <div class="step"><div class="n blue-n">3</div><div>กด <span class="k">Next</span> › <span class="k">Install</span> › <span class="k">Finish</span></div></div>
+        <div style="flex:1"></div>
+        <div class="note">✓ ไม่ต้องใช้สิทธิ์ Admin · ไม่ต้องติดตั้งอะไรเพิ่ม (ไม่ต้องใช้ WebView2 แล้ว)<br>✓ มีเวอร์ชันเก่าอยู่แล้ว? ติดตั้งทับได้เลย ไม่ต้องลบก่อน</div>
+      </div>
+      <div class="foot"><b>ลบโปรแกรม:</b> Settings › Apps › QR code maker › Uninstall</div>
+    </div>
+
+    <div class="card">
+      <div class="head green"><b>Portable</b><span>ไม่ต้องติดตั้ง · ใส่ USB พกไปใช้ได้</span></div>
+      <div class="body">
+        <div class="step"><div class="n green-n">1</div><div>คลิกขวาไฟล์ zip › <span class="k">Extract All</span></div></div>
+        <div class="step"><div class="n green-n">2</div><div>เปิดโฟลเดอร์ › ดับเบิลคลิก <span class="k">QR code maker.exe</span></div></div>
+        <div class="step"><div class="n green-n">3</div><div>ถ้าขึ้นจอสีฟ้า กด <span class="k">More info</span> แล้วกด <span class="k">Run anyway</span></div></div>
+        <div class="note"><b>หมายเหตุ Portable</b>
+          <ul>
+            <li>ต้องแตก zip ก่อน ห้ามเปิดจากใน zip</li>
+            <li>โปรแกรมเป็นไฟล์ .exe ไฟล์เดียว ย้ายไปไว้ที่ไหนก็ได้</li>
+            <li>ไม่ต้องติดตั้งอะไรเพิ่ม ใช้ได้ทั้งเครื่องที่การ์ดจอธรรมดาและ Remote Desktop</li>
+            <li>ไม่มีไอคอนใน Start menu ให้คลิกขวา .exe › Send to › Desktop</li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot"><b>ลบโปรแกรม:</b> ลบไฟล์ทิ้งได้เลย</div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="head"><b>วิธีใช้งาน</b><span>ใช้ได้เหมือนกันทั้งสองแบบ</span></div>
+    <div class="use">
+      <div class="step"><div class="n dark-n">1</div><div>เลือกชนิด: ลิงก์, Wi-Fi, นามบัตร, Email, SMS</div></div>
+      <div class="step"><div class="n dark-n">2</div><div>กรอกข้อมูล QR จะขึ้นให้ดูทันที</div></div>
+      <div class="step"><div class="n dark-n">3</div><div>ปรับสี ใส่โลโก้ และเลือกขนาด</div></div>
+      <div class="step"><div class="n dark-n">4</div><div>กด <span class="k">PNG</span> หรือ <span class="k">SVG</span> เพื่อบันทึก หรือ <span class="k">Copy</span></div></div>
+    </div>
+  </div>
+</body>
+</html>

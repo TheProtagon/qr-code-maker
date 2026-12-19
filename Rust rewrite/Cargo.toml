@@ -1,0 +1,58 @@
+[package]
+name = "qr-code-maker"
+version = "2.0.0"
+edition = "2021"
+description = "QR code maker"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "qr-code-maker"
+path = "src/main.rs"
+
+[lib]
+name = "qrmaker"
+path = "src/lib.rs"
+
+[dependencies]
+# Software renderer only: no OpenGL/GPU driver needed, so it runs on every Windows 10/11 PC,
+# virtual machines and Remote Desktop included.
+slint = { version = "1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "renderer-software",
+    "accessibility",
+    "unstable-winit-030",
+    "raw-window-handle-06",
+] }
+qrcode = { version = "0.14", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
+rfd = "0.15"
+raw-window-handle = "0.6"
+ureq = { version = "2", features = ["json"] }
+serde_json = "1"
+sha2 = "0.10"
+base64 = "0.22"
+winreg = "0.52"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
+] }
+
+[build-dependencies]
+slint-build = "1"
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

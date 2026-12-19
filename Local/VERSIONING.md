@@ -42,9 +42,12 @@ Example: `1.0.6` -> `1.0.7`.
 
 ## Where to change it, every release
 
-1. `Local/app.py`: `APP_VERSION = "x.y.z"`
-2. `Local/packaging/installer.iss`: `#define AppVersion "x.y.z"`
+Since 2.0.0 the desktop app is the Rust one in `Rust rewrite/` (the Python app in `Local/` is retired).
+
+1. `Rust rewrite/Cargo.toml`: `version = "x.y.z"` (the app reads it at build time; `build.ps1` passes it
+   to the installer)
+2. `Rust rewrite/packaging/installer.iss`: the fallback `#define AppVersion "x.y.z"`
 3. `HANDOVER.md`: the version in the first paragraph
 4. `CHANGELOG.md` (repo root): add a section for the new version at the top
-5. Build with `packaging\build.ps1`, then publish a GitHub release tagged `vx.y.z` with the installer and
-   the portable zip attached. The tag must match `APP_VERSION`.
+5. Build with `Rust rewrite\packaging\build.ps1`, then publish a GitHub release tagged `vx.y.z` with the
+   installer and the portable zip attached. The tag must match the Cargo.toml version.
