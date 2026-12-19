@@ -58,11 +58,14 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 ; Silent installs started by the app's own updater (/relaunch=1) reopen the app when done.
-Filename: "{app}\{#AppExe}"; Flags: nowait; Check: RelaunchRequested
+; runasoriginaluser: after an all-users (admin) install the app still opens as the normal user.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
 
 [InstallDelete]
 ; Upgrading from the Python app (1.0.x): remove its bundled Python and libraries.
 Type: filesandordirs; Name: "{app}\_internal"
+; ...and the WebView2 cache it kept beside update.json (update.json itself is kept).
+Type: filesandordirs; Name: "{localappdata}\{#AppName}\EBWebView"
 
 [UninstallDelete]
 ; Settings (update.json) and the old WebView2 cache in %LOCALAPPDATA%\QR code maker

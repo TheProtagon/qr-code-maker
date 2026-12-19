@@ -142,3 +142,32 @@ fn prefs_skip_and_snooze() {
     assert!(updater::Prefs::new(&dir).hidden("2.0.2"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn prefs_survive_python_app_deleting_the_folder() {
+    // Closing a 1.0.x copy deletes %LOCALAPPDATA%\QR code maker (pywebview private mode), even while 2.x runs.
+    let dir = std::env::temp_dir().join(format!("qrmaker-test-gone-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut p = updater::Prefs::new(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    p.skip("2.0.1");
+    assert!(updater::Prefs::new(&dir).hidden("2.0.1"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn prefs_read_python_written_file() {
+    // json.dump output of Local/updater.py: a float timestamp and Python's spacing.
+    let dir = std::env::temp_dir().join(format!("qrmaker-test-py-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let far = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64() + 3600.5;
+    std::fs::write(dir.join("update.json"), format!("{{\"skip\": \"1.0.9\", \"snooze_until\": {far}}}")).unwrap();
+    let p = updater::Prefs::new(&dir);
+    assert!(p.hidden("2.0.0"), "snooze from the Python app is honoured");
+    std::fs::write(dir.join("update.json"), "{\"skip\": \"2.0.0\", \"snooze_until\": 1.5}").unwrap();
+    assert!(updater::Prefs::new(&dir).hidden("2.0.0"));
+    assert!(!updater::Prefs::new(&dir).hidden("2.0.1"));
+    std::fs::write(dir.join("update.json"), "not json").unwrap();
+    assert!(!updater::Prefs::new(&dir).hidden("2.0.1"), "a broken file is ignored");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

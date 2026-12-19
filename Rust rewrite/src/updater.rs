@@ -202,6 +202,10 @@ impl Prefs {
     }
 
     fn save(&self) {
+        // The folder may be gone: closing a 1.0.x (Python) copy deletes it, also during the update to 2.x.
+        if let Some(dir) = self.path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
         let _ = std::fs::write(&self.path, self.d.to_string());
     }
 

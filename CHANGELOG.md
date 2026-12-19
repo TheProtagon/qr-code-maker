@@ -18,6 +18,13 @@ The desktop app is rewritten in Rust with a native window (`Rust rewrite/`). Sam
   on a 1080p screen) the window shrinks at startup to fit the screen.
 - Hex boxes accept `FF0000`, ` #ff0000 ` and capitals. With a logo, the "too much text" message says
   to remove the logo (error correction is locked then). Narrow windows keep Check for updates as an icon.
+- **Upgrading from 1.0.x:** tested end to end with the 1.0.8 app's own updater code: it finds 2.0.0,
+  checks the SHA-256, the installer closes the open Python app, removes `_internal` and the old WebView2
+  cache, keeps the shortcuts and reopens the new app in about 1 s. Remembered "Skip"/"Later" choices
+  start fresh: the Python app deleted its data folder (with `update.json`) whenever it closed (pywebview
+  private mode), so 1.0.x never kept them past a restart. 2.0.0 keeps them, and recreates the folder if
+  a closing 1.0.x copy removes it during the switch. After an all-users install the updater reopens the
+  app as the normal user, not elevated.
 - The payloads are identical to 1.0.8 (checked against the Python code), and all codes decode with OpenCV.
 
 ## web 1.0.5 - 2026-12-19
