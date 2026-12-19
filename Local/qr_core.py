@@ -178,7 +178,10 @@ def _paste_logo(img: Image.Image, logo: Image.Image, bg: str) -> None:
     size = img.width
     target = int(size * LOGO_RATIO)
     lg = trim_logo(logo)
-    lg.thumbnail((target, target), Image.LANCZOS)
+    # Scale to the target box whether the logo is bigger or smaller (thumbnail() only shrinks), so the
+    # logo takes the same share of the code at every size and matches the preview and the SVG.
+    scale = target / max(lg.width, lg.height)
+    lg = lg.resize((max(1, round(lg.width * scale)), max(1, round(lg.height * scale))), Image.LANCZOS)
     pad = max(2, target // 10)
     plate = Image.new("RGBA", (lg.width + 2 * pad, lg.height + 2 * pad), _rgb(bg) + (255,))
     plate.alpha_composite(lg, (pad, pad))

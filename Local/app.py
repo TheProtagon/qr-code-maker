@@ -17,13 +17,13 @@ from ctypes import wintypes
 
 import webview
 from webview.window import FixPoint
-from PIL import Image
+from PIL import Image, ImageOps
 
 import qr_core as core
 import updater
 
 APP_NAME = "QR code maker"
-APP_VERSION = "1.0.7"
+APP_VERSION = "1.0.8"
 # When bundled by PyInstaller, data files (ui/) are unpacked under sys._MEIPASS.
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
@@ -267,8 +267,9 @@ class Api:
         path = paths[0]
         try:
             with Image.open(path) as im:
-                self._logo = im.convert("RGBA")
-        except OSError:
+                # Apply the photo's rotation flag, as browsers (and the website) do.
+                self._logo = ImageOps.exif_transpose(im).convert("RGBA")
+        except (OSError, Image.DecompressionBombError):
             return {"error": "Couldn't open that image. Try a PNG or JPG."}
         return {"name": os.path.basename(path)}
 

@@ -56,7 +56,9 @@
   /** Build the QR text for a form type ('text', 'wifi', 'contact', 'email', 'sms'). */
   function buildPayload(kind, f = {}) {
     const raw = ["v", "body", "msg", "pw"];
-    const g = k => (raw.includes(k) ? (f[k] || "") : (f[k] || "").trim());
+    // toWellFormed: a lone surrogate (broken paste) would make encodeURIComponent throw and freeze the preview.
+    const wf = s => (s.toWellFormed ? s.toWellFormed() : s);
+    const g = k => wf(raw.includes(k) ? (f[k] || "") : (f[k] || "").trim());
     switch (kind) {
       case "text": return g("v");
       case "wifi": return buildWifi(g("ssid"), g("pw"), g("sec") || "WPA");
@@ -72,8 +74,12 @@
   /** Return the module grid (no quiet zone) as rows of booleans. Throws PayloadTooLong. */
   function makeMatrix(payload, ec = "M") {
     const qr = qrcode(0, ec);  // 0 = smallest version that fits
+    // Densest mode that fits, like the Python app's qrcode library: long digit or capital-letter
+    // text needs a smaller code (and fits where Byte mode would say "too long").
+    const mode = /^\d+$/.test(payload) ? "Numeric"
+      : /^[0-9A-Z $%*+\-./:]+$/.test(payload) ? "Alphanumeric" : "Byte";
     try {
-      qr.addData(payload, "Byte");
+      qr.addData(payload, mode);
       qr.make();
     } catch (e) {
       throw new PayloadTooLong(String(e));
