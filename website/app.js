@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const core = window.QRCore;
 
-const LOCK_NOTE = "(locked at 30% while a logo is on, so the code still scans)";
+const LOCK_NOTE = "(locked while a logo is on)";
 const PREVIEW_PX = 560;  // 2x the on-screen preview so it stays sharp on high-DPI screens
 const ALLOWED_SIZES = [256, 512, 1024, 2048];
 const EC_LEVELS = ["L", "M", "Q", "H"];
@@ -71,7 +71,7 @@ function render() {
   if (!r.image) {
     img.hidden = true; box.classList.remove("has");
     img.removeAttribute("src");
-    info.textContent = r.error || "Type something to make a code";
+    info.textContent = r.error || "Type to make a code";
     return;
   }
   img.src = r.image; img.hidden = false; box.classList.add("has");
@@ -79,10 +79,27 @@ function render() {
 }
 
 // ---------- events ----------
+// Grow or shrink the form area smoothly when the new tab's form is a different height.
+// A size change, not a fade: the new form shows at once and the card slides to fit it.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let formsAnim = null;
+function resizeForms(swap) {
+  const box = $(".forms");
+  const from = box.getBoundingClientRect().height;   // mid-animation this is the current height
+  if (formsAnim) formsAnim.cancel();
+  swap();
+  const to = box.getBoundingClientRect().height;
+  if (reduceMotion.matches || Math.abs(to - from) < 1) return;
+  box.style.overflow = "hidden";
+  formsAnim = box.animate([{ height: from + "px" }, { height: to + "px" }],
+                          { duration: 200, easing: "cubic-bezier(.25,.8,.25,1)" });
+  formsAnim.onfinish = formsAnim.oncancel = () => { box.style.overflow = ""; formsAnim = null; };
+}
+
 $$(".tab").forEach(t => t.onclick = () => {
   $$(".tab").forEach(x => x.classList.toggle("on", x === t));
   kind = t.dataset.t;
-  $$(".form").forEach(f => f.classList.toggle("on", f.dataset.t === kind));
+  resizeForms(() => $$(".form").forEach(f => f.classList.toggle("on", f.dataset.t === kind)));
   render();
 });
 $$(".form").forEach(f => {
@@ -130,7 +147,7 @@ async function setLogo(file) {
   $("#ecnote").textContent = LOCK_NOTE;
   $("#logoname").textContent = file.name;
   $("#rmlogo").hidden = false;
-  status("Logo added. Error correction locked at High (30%).");
+  status("Logo added. Error correction set to High.");
   render();
 }
 
@@ -145,9 +162,9 @@ $("#rmlogo").onclick = () => {
   logo = null;
   $("#ec").disabled = false; $("#ec").value = ecBeforeLogo;
   $("#ecnote").textContent = "";
-  $("#logoname").textContent = "Choose logo image…";
+  $("#logoname").textContent = "Add logo…";
   $("#rmlogo").hidden = true;
-  status("Logo removed. Error correction unlocked.");
+  status("Logo removed.");
   render();
 };
 
@@ -189,7 +206,7 @@ async function saveBlob(blob, name, mime, ext) {
 
 async function save(ext) {
   const { payload, o } = opts(state());
-  if (!payload) return status("Nothing to export yet. Fill in the form first.", true);
+  if (!payload) return status("Nothing to save yet.", true);
   try {
     const blob = ext === "png"
       ? await core.makePngBlob(payload, o)
@@ -203,16 +220,16 @@ async function save(ext) {
 
 async function copy() {
   const { payload, o } = opts(state());
-  if (!payload) return status("Nothing to copy yet. Fill in the form first.", true);
+  if (!payload) return status("Nothing to copy yet.", true);
   if (!navigator.clipboard || !window.ClipboardItem) {
-    return status("This browser can't copy images. Use PNG to save it instead.", true);
+    return status("This browser can't copy images. Use PNG.", true);
   }
   try {
     // Pass the promise straight to ClipboardItem so Safari keeps the click's permission.
     await navigator.clipboard.write([new ClipboardItem({ "image/png": core.makePngBlob(payload, o) })]);
-    status("Copied. Paste it anywhere.");
+    status("Copied.");
   } catch (e) {
-    status(e instanceof core.PayloadTooLong ? TOO_LONG : "Couldn't copy. Your browser blocked it; use PNG instead.", true);
+    status(e instanceof core.PayloadTooLong ? TOO_LONG : "Copy was blocked. Use PNG.", true);
   }
 }
 
@@ -226,3 +243,39 @@ render();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+// Start where the task starts: put the cursor in the text box on mouse-and-keyboard devices
+// (not on phones, where it would pop the keyboard up over the page).
+if (matchMedia("(pointer: fine)").matches) $(".form.on textarea, .form.on input")?.focus({ preventScroll: true });
+
+// ---------- draggable "now in Rust" note ----------
+// Drag it anywhere on the screen. A short press without moving still counts as a click (download).
+(() => {
+  const note = $(".promo");
+  if (!note) return;
+  let x = 0, y = 0, start = null, moved = false;
+  note.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const r = note.getBoundingClientRect();
+    start = { px: e.clientX, py: e.clientY, x, y, r };
+    moved = false;
+    note.setPointerCapture(e.pointerId);
+  });
+  note.addEventListener("pointermove", e => {
+    if (!start) return;
+    let dx = e.clientX - start.px, dy = e.clientY - start.py;
+    if (!moved && Math.hypot(dx, dy) < 5) return;       // small wobble = still a click
+    moved = true;
+    note.classList.add("dragging");
+    // Keep the whole note on screen.
+    const { r } = start, vw = document.documentElement.clientWidth, vh = innerHeight;
+    dx = Math.min(Math.max(dx, -r.left), vw - r.right);
+    dy = Math.min(Math.max(dy, -r.top), vh - r.bottom);
+    x = start.x + dx; y = start.y + dy;
+    note.style.translate = `${x}px ${y}px`;
+  });
+  const end = () => { start = null; note.classList.remove("dragging"); };
+  note.addEventListener("pointerup", end);
+  note.addEventListener("pointercancel", end);
+  note.addEventListener("click", e => { if (moved) { e.preventDefault(); moved = false; } });
+})();

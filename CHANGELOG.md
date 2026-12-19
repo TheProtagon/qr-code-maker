@@ -6,6 +6,16 @@ service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbe
 Folder names changed on 2026-12-20 (after 2.0.0): `Rust rewrite/` is now `desktop/`, `Local/` is now
 `legacy/python-app/`, and the Thai guides are in `docs/`. Entries below use the names of their time.
 
+## web 1.0.7 - 2026-12-20
+
+- New look: warm cream or charcoal page, deep teal top bar and selected states, and yellow as the one
+  accent (the PNG button, which is now the main action). One type scale (13/14/16/24 px), typed text at
+  16 px, and the cursor starts in the text box on desktop.
+- A small "New: desktop app, rebuilt in Rust" note under the card. It downloads the installer and can
+  be dragged anywhere on screen.
+- Switching tabs slides the card to the new form's height instead of jumping.
+- Shorter wording; the light/dark switch is an icon. Service-worker cache is `qr-maker-web-1.0.7`.
+
 ## web 1.0.6 - 2026-12-20
 
 - "Get the Windows app" now downloads the 2.0.0 installer (`deploy.ps1` takes it from
