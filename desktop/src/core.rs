@@ -1,4 +1,4 @@
-//! QR code building logic, kept free of any UI. A port of Local/qr_core.py: the same payloads,
+//! QR code building logic, kept free of any UI. A port of legacy/python-app/qr_core.py: the same payloads,
 //! the same quiet zone, logo size and trim rules, so the codes match the Python app and the website.
 
 use base64::Engine;
@@ -200,7 +200,7 @@ pub fn rgb(hex: &str) -> [u8; 3] {
     [p(0), p(2), p(4)]
 }
 
-/// The value if it is exactly "#rrggbb", otherwise the default (Local/app.py `_color`).
+/// The value if it is exactly "#rrggbb", otherwise the default (legacy/python-app/app.py `_color`).
 pub fn valid_color<'a>(value: &'a str, default: &'a str) -> &'a str {
     let ok = value.len() == 7 && value.starts_with('#') && value[1..].chars().all(|c| c.is_ascii_hexdigit());
     if ok {

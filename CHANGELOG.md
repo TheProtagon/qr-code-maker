@@ -1,7 +1,10 @@
 # Changelog
 
 Newest first. Desktop app versions are `x.y.z` (tag `vx.y.z`); website changes are listed under the
-service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbers: `Local/VERSIONING.md`.
+service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbers: `docs/VERSIONING.md`.
+
+Folder names changed on 2026-12-20 (after 2.0.0): `Rust rewrite/` is now `desktop/`, `Local/` is now
+`legacy/python-app/`, and the Thai guides are in `docs/`. Entries below use the names of their time.
 
 ## web 1.0.6 - 2026-12-20
 

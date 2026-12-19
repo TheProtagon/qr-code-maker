@@ -1,5 +1,5 @@
 //! Checks the Rust port against the Python app. golden.json was produced by running
-//! Local/qr_core.py on the same inputs.
+//! legacy/python-app/qr_core.py on the same inputs.
 
 use qrmaker::core::{self, Style};
 use qrmaker::updater;
@@ -157,7 +157,7 @@ fn prefs_survive_python_app_deleting_the_folder() {
 
 #[test]
 fn prefs_read_python_written_file() {
-    // json.dump output of Local/updater.py: a float timestamp and Python's spacing.
+    // json.dump output of legacy/python-app/updater.py: a float timestamp and Python's spacing.
     let dir = std::env::temp_dir().join(format!("qrmaker-test-py-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let far = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64() + 3600.5;

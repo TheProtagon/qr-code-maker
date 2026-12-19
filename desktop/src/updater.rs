@@ -1,4 +1,4 @@
-//! Update check and installer download, using GitHub Releases. No UI code here. A port of Local/updater.py.
+//! Update check and installer download, using GitHub Releases. No UI code here. A port of legacy/python-app/updater.py.
 //!
 //! The app asks GitHub for the latest release of REPO, compares its tag (v1.2.3) with the app version and,
 //! if the user agrees, downloads the Setup .exe, checks its SHA-256 against the value GitHub reports for
