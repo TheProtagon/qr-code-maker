@@ -1,7 +1,7 @@
-# QR code maker: Rust version (2.0.0)
+# QR code maker: desktop app (2.0.0)
 
-The desktop app rewritten in Rust with a native [Slint](https://slint.dev) window. It replaces the
-Python + pywebview app in `../Local` once it is released. Same features, same look, same installer identity.
+The desktop app, written in Rust with a native [Slint](https://slint.dev) window. Since 2.0.0 it replaces the
+Python + pywebview app (now in `../legacy/python-app`). Same features, same look, same installer identity.
 
 | | Python 1.0.8 | Rust 2.0.0 |
 |---|---|---|
@@ -16,8 +16,8 @@ Measured on the development PC, 2026-12-20.
 
 | Path | What it is |
 |---|---|
-| `src/core.rs` | All QR logic, a port of `Local/qr_core.py`: payloads, PNG/SVG, logo trim, contrast. |
-| `src/updater.rs` | GitHub Releases update check and verified installer download, a port of `Local/updater.py`. |
+| `src/core.rs` | All QR logic, a port of `legacy/python-app/qr_core.py`: payloads, PNG/SVG, logo trim, contrast. |
+| `src/updater.rs` | GitHub Releases update check and verified installer download, a port of `legacy/python-app/updater.py`. |
 | `src/main.rs` | Window setup and everything the buttons do. `APP_VERSION` comes from `Cargo.toml`. |
 | `src/win.rs` | Windows helpers: clipboard, theme, squircle corners, frame guard, color dialog. |
 | `ui/app.slint` | The whole interface (light/dark, stacks below 620 px). |

@@ -1,4 +1,8 @@
-# QR code maker (desktop)
+# QR code maker (desktop) — retired Python version 1.0.x
+
+> **Retired.** Since 2.0.0 the desktop app is the Rust one in `../../desktop/`. This folder (formerly
+> `Local/`) is kept for reference: `qr_core.py` is the reference the Rust tests and the website follow, and
+> `dist/installer/` (not in git) holds the old 1.0.x installers used to test upgrades. Last release: v1.0.8.
 
 A small Windows app that makes QR codes for links, text, Wi-Fi, contacts, email, and SMS.
 

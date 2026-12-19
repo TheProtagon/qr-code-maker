@@ -1,4 +1,4 @@
-// QR building logic for the website: a port of Local/qr_core.py, kept free of any UI.
+// QR building logic for the website: a port of legacy/python-app/qr_core.py, kept free of any UI.
 // Uses qrcode-generator (vendor/qrcode.js) for the module matrix; everything runs in the browser.
 (function (root) {
   "use strict";

@@ -1,26 +1,24 @@
 # QR code maker: handover
 
-Updated 2026-12-20. The desktop app is at **v2.0.0**, rewritten in Rust + Slint in `Rust rewrite/` (see `Rust rewrite/README.md`). It checks GitHub Releases for updates (`Rust rewrite/src/updater.rs`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` runs fully in the browser; web 1.0.6 (service-worker cache `qr-maker-web-1.0.6`) is deployed at https://qrcodemaker-lab.pages.dev and serves the 2.0.0 installer. See `CHANGELOG.md` for what changed in each release.
+Updated 2026-12-20. The desktop app is at **v2.0.0**, written in Rust + Slint in `desktop/` (see `desktop/README.md`). It checks GitHub Releases for updates (`desktop/src/updater.rs`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` runs fully in the browser; web 1.0.6 (service-worker cache `qr-maker-web-1.0.6`) is deployed at https://qrcodemaker-lab.pages.dev and serves the 2.0.0 installer. See `CHANGELOG.md` for what changed in each release.
 
-**`Local/` is the retired Python app (1.0.x).** Keep it for reference until 2.0.0 has been out a while; its
-`qr_core.py` is still the reference the Rust tests and the website follow. New desktop work goes in `Rust rewrite/`.
-`website/deploy.ps1` takes the installer from `Rust rewrite\dist\installer`. Thai guides: `install-guide.html`
-and `update-guide.html` (render to the PNGs beside them at 1600 px wide).
+**`legacy/python-app/` is the retired Python app (1.0.x, was `Local/`).** Kept for reference: its `qr_core.py` is
+still the reference the Rust tests and the website follow, and its `dist/installer/` (not in git) holds the old
+1.0.x installers used for upgrade tests. New desktop work goes in `desktop/`.
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
-| `Rust rewrite/` | **The desktop app (2.0.0+).** `src/core.rs` (QR logic), `src/updater.rs`, `src/win.rs` (window, clipboard), `ui/app.slint`, `packaging/build.ps1` + `installer.iss`. Output in `dist/installer/`. The `Local/` rows below are the retired Python app. |
-| `Local/qr_core.py` | All QR logic (no UI): payload builders, PNG/SVG rendering, logo, contrast check. The website should follow the same rules. |
-| `Local/app.py` | Desktop entry point. Opens the pywebview window and answers the page's calls (preview, logo, save, copy). `APP_VERSION` lives here. |
-| `Local/ui/` | The interface: `index.html`, `style.css`, `app.js`. Starting point for the website. |
-| `Local/packaging/` | `build.ps1` (one-command build), `qr_maker.spec` (PyInstaller), `installer.iss` (Inno Setup), icon files. |
-| `Local/dist/installer/` | Build output (not in git): `QRCodeMaker-Setup-1.0.1.exe` (20 MB), `QRCodeMaker-1.0.1-portable.zip` (25 MB). |
-| `Local/README.md` | How to run, build and ship. |
-| `website/` | The browser version: same UI, QR logic ported to JavaScript (`qr.js`), offline via a service worker. See `website/README.md`. |
+| `desktop/` | **The desktop app (2.0.0+).** `src/core.rs` (QR logic), `src/updater.rs`, `src/win.rs` (window, clipboard), `ui/app.slint`, `tests/`, `packaging/build.ps1` + `installer.iss`. Output in `desktop/dist/installer/` (not in git). |
+| `website/` | The browser version: same UI, QR logic ported to JavaScript (`qr.js`), offline via a service worker. `deploy.ps1` publishes it and takes the newest installer from `desktop/dist/installer`. See `website/README.md`. |
+| `docs/` | `VERSIONING.md` (when to bump which number, where the version lives) and the Thai guides: `install-guide.html`, `update-guide.html`. Render each to the PNG beside it at 1600 px wide; the PNGs are not in git and are attached to each GitHub release. |
+| `legacy/python-app/` | The retired 1.0.x app: `qr_core.py`, `app.py` (pywebview), `ui/`, `updater.py`, `packaging/`. See its `README.md`. |
+| `CHANGELOG.md` | Every desktop and web release, newest first. |
 
 ## Done
+
+*History: this section and "Verified" describe the 1.0.x Python app; 2.0.0 keeps the same features (see CHANGELOG.md).*
 
 **App (v1.0.1)**
 - Types: Text/URL, Wi-Fi (with Show password), Contact (vCard, fields in pairs), Email, SMS. The preview updates as you type.
@@ -70,19 +68,21 @@ and `update-guide.html` (render to the PNGs beside them at 1600 px wide).
 
 ## Rebuilding
 
-Build tools on this PC: PyInstaller 6.22.3, and Inno Setup 6 (per-user, in `%LOCALAPPDATA%\Programs\Inno Setup 6`).
+Build tools on this PC: Rust (stable, MSVC) with VS 2022 Build Tools, and Inno Setup 6 (per-user, in
+`%LOCALAPPDATA%\Programs\Inno Setup 6`).
 
-1. Bump `APP_VERSION` in `Local/app.py`.
-2. From `Local/`, run:
+1. Bump `version` in `desktop/Cargo.toml` (see `docs/VERSIONING.md`) and add a `CHANGELOG.md` section.
+2. Build (runs the tests, then makes the exe, the portable zip and the installer):
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+   powershell -ExecutionPolicy Bypass -File desktop\packaging\build.ps1
    ```
 
-3. Output goes to `Local/dist/installer/`.
-4. Commit, tag `vX.Y.Z`, push, then `gh release create vX.Y.Z Local/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe Local/dist/installer/QRCodeMaker-X.Y.Z-portable.zip`. Installed copies offer the update on next launch.
+3. Output goes to `desktop/dist/installer/`.
+4. Commit, tag `vX.Y.Z`, push, then `gh release create vX.Y.Z desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe desktop/dist/installer/QRCodeMaker-X.Y.Z-portable.zip docs/install-guide.png docs/update-guide.png`. Installed copies offer the update on next launch.
+5. Publish the site so its download button gets the new installer: `powershell -ExecutionPolicy Bypass -File website\deploy.ps1`.
 
-## Notes
+## Notes (legacy Python build)
 
 - **pycparser warnings:** PyInstaller warns that the hidden imports `pycparser.lextab`/`yacctab` weren't found. These are harmless.
 - **Bundle size:** the PyInstaller spec leaves out `cv2`/`numpy` on purpose. They were only installed here for testing.

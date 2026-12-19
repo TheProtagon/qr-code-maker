@@ -1,14 +1,14 @@
 # QR code maker: website
 
-The browser version of the desktop app in `../Local/`. Same look, same features, no Python and no server code:
+The browser version of the desktop app in `../desktop/`. Same look, same features, no Python and no server code:
 everything runs in the visitor's browser and nothing is uploaded.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html`, `style.css` | The interface, copied from `Local/ui/`. The window became a centered card, 780 px wide. |
-| `qr.js` | All QR logic (`window.QRCore`): a port of `Local/qr_core.py`. Payload rules, PNG via canvas, SVG from the module matrix, logo, contrast check. |
+| `index.html`, `style.css` | The interface, copied from the 1.0.x app's `legacy/python-app/ui/`. The window became a centered card, 780 px wide. |
+| `qr.js` | All QR logic (`window.QRCore`): a port of `legacy/python-app/qr_core.py`. Payload rules, PNG via canvas, SVG from the module matrix, logo, contrast check. |
 | `app.js` | UI logic. Same as the desktop `app.js`, but calls `QRCore` instead of `window.pywebview.api`. |
 | `sw.js` | Service worker: caches the files so the site works offline after the first visit. |
 | `vendor/qrcode.js` | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 by Kazuhiko Arase, MIT licence. Builds the module matrix. |
