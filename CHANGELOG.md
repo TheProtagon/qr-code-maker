@@ -3,6 +3,11 @@
 Newest first. Desktop app versions are `x.y.z` (tag `vx.y.z`); website changes are listed under the
 service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbers: `Local/VERSIONING.md`.
 
+## web 1.0.6 - 2026-12-20
+
+- "Get the Windows app" now downloads the 2.0.0 installer (`deploy.ps1` takes it from
+  `Rust rewrite\dist\installer`); its tooltip says about 7 MB. Service-worker cache is `qr-maker-web-1.0.6`.
+
 ## 2.0.0 - 2026-12-20
 
 The desktop app is rewritten in Rust with a native window (`Rust rewrite/`). Same features and look.
