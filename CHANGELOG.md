@@ -3,7 +3,7 @@
 Newest first. Desktop app versions are `x.y.z` (tag `vx.y.z`); website changes are listed under the
 service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbers: `Local/VERSIONING.md`.
 
-## 2.0.0 - not released yet (branch `rust-rewrite`)
+## 2.0.0 - 2026-12-20
 
 The desktop app is rewritten in Rust with a native window (`Rust rewrite/`). Same features and look.
 
