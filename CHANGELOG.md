@@ -6,6 +6,12 @@ service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbe
 Folder names changed on 2026-12-20 (after 2.0.0): `Rust rewrite/` is now `desktop/`, `Local/` is now
 `legacy/python-app/`, and the Thai guides are in `docs/`. Entries below use the names of their time.
 
+## web 1.0.8 - 2026-12-20
+
+- Phone-width fix: the top bar's links move under the title instead of squeezing "QR code maker" and
+  "Get the Windows app" onto three lines each, and the Rust note sits below the card instead of over
+  the status bar. Service-worker cache is `qr-maker-web-1.0.8`.
+
 ## web 1.0.7 - 2026-12-20
 
 - New look: warm cream or charcoal page, deep teal top bar and selected states, and yellow as the one

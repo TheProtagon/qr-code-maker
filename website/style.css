@@ -34,7 +34,9 @@ input, select, textarea { font-size: var(--fs-md); color: var(--text); }   /* la
 .bar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 14px; border: 0; border-radius: 10px 10px 0 0; background: var(--teal); color: #f7e9d5;
+  flex-wrap: wrap; gap: 6px 12px;   /* narrow windows: the links move under the title, not squeeze it */
 }
+.brand, .barbtns, .dl, .gh { white-space: nowrap; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 700; }
 .brand .ico { width: 24px; height: 24px; color: var(--yellow); }
 .cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
@@ -134,7 +136,8 @@ input[type=color] {
 .promo.dragging { cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 
 @media (max-width: 620px) {
-  .app { padding: 10px 10px 70px; }
+  .app { padding: 10px 10px 30px; }
+  .promo { position: relative; right: auto; bottom: auto; align-self: center; margin-top: 14px; }
   .cols { grid-template-columns: 1fr; }
   .left { border-right: 0; border-bottom: 1px solid var(--border); }
   .dl { padding: 0 8px; }
