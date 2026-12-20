@@ -25,11 +25,12 @@ Security release. The first version that checks update signatures; 2.0.0 updates
 - vCard: line breaks pasted into phone, email or website no longer start extra card fields; `\r\n`
   in name and company is escaped like `\n`.
 
-## Unreleased (website, next deploy)
+## web 1.0.9 - 2026-12-20
 
 - Security headers via `_headers` (Content-Security-Policy allowing only the site's own files,
   nosniff, no referrer, no framing). `deploy.ps1` uploads it.
 - Same vCard line-break fix as the desktop app.
+- "Get the Windows app" now downloads the signed 2.0.1 installer.
 
 ## web 1.0.8 - 2026-12-20
 
