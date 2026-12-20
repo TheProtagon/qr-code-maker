@@ -12,7 +12,7 @@ still the reference the Rust tests and the website follow, and its `dist/install
 |---|---|
 | `desktop/` | **The desktop app (2.0.0+).** `src/core.rs` (QR logic), `src/updater.rs`, `src/win.rs` (window, clipboard), `ui/app.slint`, `tests/`, `packaging/build.ps1` + `installer.iss`. Output in `desktop/dist/installer/` (not in git). |
 | `website/` | The browser version: same UI, QR logic ported to JavaScript (`qr.js`), offline via a service worker. `deploy.ps1` publishes it and takes the newest installer from `desktop/dist/installer`. See `website/README.md`. |
-| `docs/` | `VERSIONING.md` (when to bump which number, where the version lives) and the Thai guides: `install-guide.html`, `update-guide.html`. Render each to the PNG beside it at 1600 px wide; the PNGs are not in git and are attached to each GitHub release. |
+| `docs/` | `VERSIONING.md` (when to bump which number, where the version lives) and the Thai guides: `install-guide.html` (installing and using), `update-guide.html` (updating) and `version-history.html` (what changed in each version, newest first; add a line each release). Render each to the PNG beside it at 1600 px wide; the PNGs are not in git and are attached to each GitHub release. |
 | `legacy/python-app/` | The retired 1.0.x app: `qr_core.py`, `app.py` (pywebview), `ui/`, `updater.py`, `packaging/`. See its `README.md`. |
 | `CHANGELOG.md` | Every desktop and web release, newest first. |
 
@@ -79,7 +79,7 @@ Build tools on this PC: Rust (stable, MSVC) with VS 2022 Build Tools, and Inno S
    ```
 
 3. Output goes to `desktop/dist/installer/`.
-4. Commit, tag `vX.Y.Z`, push, then `gh release create vX.Y.Z desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe.sig desktop/dist/installer/QRCodeMaker-X.Y.Z-portable.zip docs/install-guide.png docs/update-guide.png`. Installed copies offer the update on next launch. **The `.sig` must be attached:** from the first release after 2.0.0, installed copies only install an update whose signature verifies against the release key built into the app (`RELEASE_PUBLIC_KEY` in `desktop/src/updater.rs`); without it they show a Download button instead.
+4. Commit, tag `vX.Y.Z`, push, then `gh release create vX.Y.Z desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe.sig desktop/dist/installer/QRCodeMaker-X.Y.Z-portable.zip docs/install-guide.png docs/update-guide.png docs/version-history.png`. Installed copies offer the update on next launch. **The `.sig` must be attached:** from the first release after 2.0.0, installed copies only install an update whose signature verifies against the release key built into the app (`RELEASE_PUBLIC_KEY` in `desktop/src/updater.rs`); without it they show a Download button instead.
 
    **Release signing key:** `%USERPROFILE%\.qr-code-maker\release-signing.key` on the build PC, made with `cargo run --release --example release_key -- new` (see `desktop/examples/release_key.rs`). `build.ps1` signs and verifies with it. Keep an offline backup; never commit or upload it. If it is lost, installed copies can no longer update themselves; if it leaks, make a new key, ship its public key in a release, and tell people to update by hand.
 5. Publish the site so its download button gets the new installer: `powershell -ExecutionPolicy Bypass -File website\deploy.ps1`.
