@@ -60,3 +60,4 @@ panic = "abort"
 
 [dev-dependencies]
 getrandom = "0.2"
+rqrr = { version = "0.11", default-features = false }
