@@ -134,6 +134,10 @@ fn every_kind_scans_with_a_logo() {
     }
 }
 
+// Note: rqrr can't catch the Japanese kanji-mode bug (matrix.rs, japanese_text_is_stored_as_utf8_bytes):
+// it turns kanji segments back into raw bytes and reads the whole result as UTF-8, so it recovers the
+// typed text where ZXing-based phone scanners show other characters.
+
 /// The densest code the app allows with a logo still scans with one.
 #[test]
 fn long_payload_with_logo_scans() {

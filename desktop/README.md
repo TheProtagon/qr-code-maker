@@ -22,8 +22,8 @@ Measured on the development PC, 2026-12-20.
 | `src/main.rs` | Window setup and everything the buttons do. `APP_VERSION` comes from `Cargo.toml`. |
 | `src/win.rs` | Windows helpers: clipboard, theme, squircle corners, frame guard, color dialog. |
 | `ui/app.slint` | The whole interface (light/dark, stacks below 620 px). |
-| `tests/` | `cargo test`: payloads compared with the Python app (`golden.json`) and with the shared cases in `../tests/payload-vectors.json` (the website runs the same ones), rendering, updater. |
 | `src/bin/qr-cli.rs`, `src/batch.rs` | The command-line tool (see below) and its CSV and file-name helpers. |
+| `tests/` | `cargo test` integration tests, one file per area: `payloads.rs` (compared with the Python app's `golden.json` and the shared cases in `../tests/payload-vectors.json`, which the website runs too, plus property-style round trips), `payload_kinds.rs` (the form schema, checked against `../tests/payload-kinds.json`), `matrix.rs` (versions, capacity limits, QR patterns), `colors.rs`, `render.rs` (PNG/SVG pixels, quiet zone, logo placement), `logo.rs` (`load_logo`, `trim_logo`), `scan.rs` (codes decoded again with an independent reader), `cli.rs` (the command-line tool, run as a process), `updater.rs` (release checks, signatures with throwaway test keys, Skip/Later). `common/` holds shared helpers. |
 | `examples/render_samples.rs` | Writes sample PNG/SVG files for a decode check with a phone or OpenCV. |
 | `packaging/` | `build.ps1` (one-command build), `installer.iss` (Inno Setup), icons. |
 
@@ -36,6 +36,10 @@ cargo run
 ```powershell
 cargo test
 ```
+
+Runs every test file in `tests/` plus the unit test in `src/updater.rs`; `cargo test --test render` runs one
+file. Tests marked `#[ignore = "BUG: ..."]` show a known bug; run them with `cargo test -- --ignored`.
+New payload edge cases go in `../tests/payload-vectors.json`, so the website checks them too.
 
 ## Command-line tool
 
