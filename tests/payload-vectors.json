@@ -1,5 +1,5 @@
 {
- "about": "Shared payload test cases. The desktop app (desktop/tests/core.rs) and the website (website/tests/payloads.test.js) must both turn each 'fields' into exactly 'payload'. Trimmed fields drop Unicode whitespace plus U+FEFF (byte-order mark) at both ends; v, pw, body and msg are kept as typed.",
+ "about": "Shared payload test cases. The desktop app (desktop/tests/payloads.rs) and the website (website/tests/payloads.test.js) must both turn each 'fields' into exactly 'payload'. Trimmed fields drop Unicode whitespace plus U+FEFF (byte-order mark) at both ends; v, pw, body and msg are kept as typed.",
  "payloads": [
   {
    "note": "Wi-Fi special characters are escaped",
@@ -96,6 +96,228 @@
    "kind": "text",
    "fields": { "v": "\u0085next-line" },
    "payload": "\u0085next-line"
+  },
+  {
+   "note": "empty text makes no code",
+   "kind": "text",
+   "fields": { "v": "" },
+   "payload": ""
+  },
+  {
+   "note": "text keeps emoji, Thai and line breaks",
+   "kind": "text",
+   "fields": { "v": "\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\r\n\uD83C\uDF75" },
+   "payload": "\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\r\n\uD83C\uDF75"
+  },
+  {
+   "note": "an empty SSID makes no code, even with a password",
+   "kind": "wifi",
+   "fields": { "ssid": "", "pw": "secret", "sec": "WPA" },
+   "payload": ""
+  },
+  {
+   "note": "an SSID of only whitespace makes no code",
+   "kind": "wifi",
+   "fields": { "ssid": " \t\u3000\uFEFF ", "pw": "secret" },
+   "payload": ""
+  },
+  {
+   "note": "a missing security type means WPA",
+   "kind": "wifi",
+   "fields": { "ssid": "Home" },
+   "payload": "WIFI:T:WPA;S:Home;P:;;"
+  },
+  {
+   "note": "WEP is passed through",
+   "kind": "wifi",
+   "fields": { "ssid": "Old", "pw": "12345", "sec": "WEP" },
+   "payload": "WIFI:T:WEP;S:Old;P:12345;;"
+  },
+  {
+   "note": "the security type is trimmed",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "x", "sec": " WEP\t" },
+   "payload": "WIFI:T:WEP;S:Home;P:x;;"
+  },
+  {
+   "note": "security nopass leaves out the password like None",
+   "kind": "wifi",
+   "fields": { "ssid": "Open", "pw": "x", "sec": "nopass" },
+   "payload": "WIFI:T:nopass;S:Open;;"
+  },
+  {
+   "note": "tabs and line breaks around the SSID are dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\tHome\r\n", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Home;P:x;;"
+  },
+  {
+   "note": "every other Unicode whitespace character around the SSID is dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\u000B\u000C\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205FX\u205F\u202F\u2029\u2028\u200A\u0020", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:X;P:x;;"
+  },
+  {
+   "note": "U+180E (Mongolian vowel separator) is not whitespace, so it stays",
+   "kind": "wifi",
+   "fields": { "ssid": "\u180EX\u180E", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:\u180EX\u180E;P:x;;"
+  },
+  {
+   "note": "spaces inside the SSID are kept",
+   "kind": "wifi",
+   "fields": { "ssid": "My  Home Net", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:My  Home Net;P:x;;"
+  },
+  {
+   "note": "a password of only spaces is kept",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "   " },
+   "payload": "WIFI:T:WPA;S:Home;P:   ;;"
+  },
+  {
+   "note": "a trailing backslash in the password is escaped, so it can't eat the separator",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "pass\\" },
+   "payload": "WIFI:T:WPA;S:Home;P:pass\\\\;;"
+  },
+  {
+   "note": "every special character in the SSID is escaped",
+   "kind": "wifi",
+   "fields": { "ssid": "a\\b;c,d:e\"f", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:a\\\\b\\;c\\,d\\:e\\\"f;P:x;;"
+  },
+  {
+   "note": "a single quote, ampersand and equals sign are not escaped in Wi-Fi",
+   "kind": "wifi",
+   "fields": { "ssid": "Bob's & =", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Bob's & =;P:x;;"
+  },
+  {
+   "note": "a non-ASCII SSID is kept as is",
+   "kind": "wifi",
+   "fields": { "ssid": "Caf\u00E9 \uD83C\uDF75 \u0E1A\u0E49\u0E32\u0E19", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Caf\u00E9 \uD83C\uDF75 \u0E1A\u0E49\u0E32\u0E19;P:x;;"
+  },
+  {
+   "note": "a contact with every field empty makes no code",
+   "kind": "contact",
+   "fields": { "name": "", "phone": "", "email": "", "org": "", "url": "" },
+   "payload": ""
+  },
+  {
+   "note": "a contact with only whitespace makes no code",
+   "kind": "contact",
+   "fields": { "name": " ", "phone": "\t", "email": "\u00A0", "org": "\uFEFF", "url": "\n" },
+   "payload": ""
+  },
+  {
+   "note": "a contact with only a phone still gets empty name lines",
+   "kind": "contact",
+   "fields": { "phone": "+66 2 123 4567" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:\nN:;;;;\nTEL:+66 2 123 4567\nEND:VCARD"
+  },
+  {
+   "note": "all contact fields appear in a fixed order: org, phone, email, url",
+   "kind": "contact",
+   "fields": { "url": "https://x.example", "email": "j@x.example", "phone": "1", "org": "X", "name": "J" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nORG:X\nTEL:1\nEMAIL:j@x.example\nURL:https://x.example\nEND:VCARD"
+  },
+  {
+   "note": "phone, email and URL are trimmed but not escaped",
+   "kind": "contact",
+   "fields": { "name": "J", "phone": " 1;2 ", "email": " a,b@x ", "url": " https://x/?a=1;b=2 " },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nTEL:1;2\nEMAIL:a,b@x\nURL:https://x/?a=1;b=2\nEND:VCARD"
+  },
+  {
+   "note": "line breaks inside an email or URL are removed",
+   "kind": "contact",
+   "fields": { "name": "J", "email": "a@\r\nx.example", "url": "https://x\n/END:VCARD" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nEMAIL:a@x.example\nURL:https://x/END:VCARD\nEND:VCARD"
+  },
+  {
+   "note": "an organisation's line breaks and separators are escaped",
+   "kind": "contact",
+   "fields": { "name": "J", "org": "A, B; C\nD" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nORG:A\\, B\\; C\\nD\nEND:VCARD"
+  },
+  {
+   "note": "a typed backslash-n in a name stays two characters",
+   "kind": "contact",
+   "fields": { "name": "a\\nb" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:a\\\\nb\nN:a\\\\nb;;;;\nEND:VCARD"
+  },
+  {
+   "note": "a Thai name is kept as is",
+   "kind": "contact",
+   "fields": { "name": "\u0E2A\u0E21\u0E0A\u0E32\u0E22 \u0E43\u0E08\u0E14\u0E35" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:\u0E2A\u0E21\u0E0A\u0E32\u0E22 \u0E43\u0E08\u0E14\u0E35\nN:\u0E2A\u0E21\u0E0A\u0E32\u0E22 \u0E43\u0E08\u0E14\u0E35;;;;\nEND:VCARD"
+  },
+  {
+   "note": "an email without a recipient makes no code",
+   "kind": "email",
+   "fields": { "to": "", "subject": "s", "body": "b" },
+   "payload": ""
+  },
+  {
+   "note": "an email with only a recipient has no query",
+   "kind": "email",
+   "fields": { "to": " a@b.c " },
+   "payload": "mailto:a@b.c"
+  },
+  {
+   "note": "the email subject is trimmed, the body is not",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": " Hi ", "body": " x " },
+   "payload": "mailto:a@b.c?subject=Hi&body=%20x%20"
+  },
+  {
+   "note": "an email with only a body",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "body": "b" },
+   "payload": "mailto:a@b.c?body=b"
+  },
+  {
+   "note": "quote keeps letters, digits and _.-~/ and encodes plus as %2B",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": "a_b.c-d~e/f", "body": "1+1=2" },
+   "payload": "mailto:a@b.c?subject=a_b.c-d~e/f&body=1%2B1%3D2"
+  },
+  {
+   "note": "a Thai email body is percent-encoded as UTF-8",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "body": "\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35 \u0E04\u0E23\u0E31\u0E1A" },
+   "payload": "mailto:a@b.c?body=%E0%B8%AA%E0%B8%A7%E0%B8%B1%E0%B8%AA%E0%B8%94%E0%B8%B5%20%E0%B8%84%E0%B8%A3%E0%B8%B1%E0%B8%9A"
+  },
+  {
+   "note": "a percent sign in the body is encoded",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "body": "100%" },
+   "payload": "mailto:a@b.c?body=100%25"
+  },
+  {
+   "note": "an SMS without a phone makes no code",
+   "kind": "sms",
+   "fields": { "phone": "", "msg": "hi" },
+   "payload": ""
+  },
+  {
+   "note": "an SMS of only whitespace for a phone makes no code",
+   "kind": "sms",
+   "fields": { "phone": " \u00A0 ", "msg": "hi" },
+   "payload": ""
+  },
+  {
+   "note": "an SMS without a message keeps the trailing colon",
+   "kind": "sms",
+   "fields": { "phone": "555" },
+   "payload": "SMSTO:555:"
+  },
+  {
+   "note": "an SMS message keeps colons and line breaks",
+   "kind": "sms",
+   "fields": { "phone": "555", "msg": "a:b\nc" },
+   "payload": "SMSTO:555:a:b\nc"
   }
  ]
 }
