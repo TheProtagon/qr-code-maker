@@ -15,7 +15,9 @@
   // ---------- payload builders ----------
 
   const escWifi = v => v.replace(/[\\;,:"]/g, c => "\\" + c);
-  const escVcard = v => v.replace(/[\\,;\n]/g, c => (c === "\n" ? "\\n" : "\\" + c));
+  const escVcard = v => v.replace(/\r\n?/g, "\n").replace(/[\\,;\n]/g, c => (c === "\n" ? "\\n" : "\\" + c));
+  // Phone, email and URL go in as typed: a pasted line break would start a new vCard field.
+  const oneLine = v => v.replace(/[\r\n]/g, "");
   // Same output as Python's urllib.parse.quote (keeps "/", encodes !'()*).
   const quote = v => encodeURIComponent(v)
     .replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase())
@@ -34,9 +36,9 @@
     if (![name, phone, email, org, url].some(Boolean)) return "";
     const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${escVcard(name)}`, `N:${escVcard(name)};;;;`];
     if (org) lines.push(`ORG:${escVcard(org)}`);
-    if (phone) lines.push(`TEL:${phone}`);
-    if (email) lines.push(`EMAIL:${email}`);
-    if (url) lines.push(`URL:${url}`);
+    if (phone) lines.push(`TEL:${oneLine(phone)}`);
+    if (email) lines.push(`EMAIL:${oneLine(email)}`);
+    if (url) lines.push(`URL:${oneLine(url)}`);
     lines.push("END:VCARD");
     return lines.join("\n");
   }

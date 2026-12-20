@@ -1,6 +1,6 @@
 # Builds the Windows installer: powershell -ExecutionPolicy Bypass -File packaging\build.ps1
-# Output: dist\installer\QRCodeMaker-Setup-<version>.exe  (plus a portable zip)
-# Needs: Rust (rustup, MSVC toolchain) and Inno Setup 6.
+# Output: dist\installer\QRCodeMaker-Setup-<version>.exe and its .sig  (plus a portable zip)
+# Needs: Rust (rustup, MSVC toolchain), Inno Setup 6 and the release signing key.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -36,5 +36,13 @@ $iscc = @(
 if (-not $iscc) { throw "Inno Setup 6 not found. Install it: winget install JRSoftware.InnoSetup" }
 & $iscc "/DAppVersion=$version" packaging\installer.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
+# 5. Sign the installer. Installed copies refuse any update without a valid .sig made with the release
+#    key (see examples\release_key.rs). Upload the .sig to the GitHub release next to the installer.
+$setup = "dist\installer\QRCodeMaker-Setup-$version.exe"
+cargo run --release --quiet --example release_key -- sign $setup $version
+if ($LASTEXITCODE -ne 0) { throw "Signing failed (is the release key in $env:USERPROFILE\.qr-code-maker?)" }
+cargo run --release --quiet --example release_key -- verify $setup $version
+if ($LASTEXITCODE -ne 0) { throw "The signed installer doesn't verify" }
 
 Get-ChildItem dist\installer | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }

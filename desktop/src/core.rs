@@ -56,7 +56,18 @@ pub fn build_wifi(ssid: &str, password: &str, security: &str, hidden: bool) -> S
 }
 
 fn esc_vcard(value: &str) -> String {
-    value.replace('\\', "\\\\").replace(',', "\\,").replace(';', "\\;").replace('\n', "\\n")
+    value
+        .replace('\\', "\\\\")
+        .replace(',', "\\,")
+        .replace(';', "\\;")
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .replace('\n', "\\n")
+}
+
+/// Phone, email and URL go into the card as they are: a pasted line break would start a new field.
+fn one_line(value: &str) -> String {
+    value.chars().filter(|c| !matches!(c, '\r' | '\n')).collect()
 }
 
 pub fn build_vcard(name: &str, phone: &str, email: &str, org: &str, url: &str) -> String {
@@ -73,13 +84,13 @@ pub fn build_vcard(name: &str, phone: &str, email: &str, org: &str, url: &str) -
         lines.push(format!("ORG:{}", esc_vcard(org)));
     }
     if !phone.is_empty() {
-        lines.push(format!("TEL:{phone}"));
+        lines.push(format!("TEL:{}", one_line(phone)));
     }
     if !email.is_empty() {
-        lines.push(format!("EMAIL:{email}"));
+        lines.push(format!("EMAIL:{}", one_line(email)));
     }
     if !url.is_empty() {
-        lines.push(format!("URL:{url}"));
+        lines.push(format!("URL:{}", one_line(url)));
     }
     lines.push("END:VCARD".into());
     lines.join("\n")
@@ -232,7 +243,14 @@ pub fn contrast_ratio(fg: &str, bg: &str) -> f64 {
 /// Open an image file, applying the photo's rotation flag as browsers (and the website) do.
 pub fn load_logo(path: &Path) -> Result<RgbaImage, String> {
     let open = || -> Result<RgbaImage, Box<dyn std::error::Error>> {
-        let mut decoder = ImageReader::open(path)?.with_guessed_format()?.into_decoder()?;
+        // Cap the size so a huge or booby-trapped image can't eat all memory (a logo needs far less).
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(12_000);
+        limits.max_image_height = Some(12_000);
+        limits.max_alloc = Some(256 << 20);
+        let mut reader = ImageReader::open(path)?.with_guessed_format()?;
+        reader.limits(limits);
+        let mut decoder = reader.into_decoder()?;
         let orientation = image::ImageDecoder::orientation(&mut decoder)?;
         let mut img = DynamicImage::from_decoder(decoder)?;
         img.apply_orientation(orientation);

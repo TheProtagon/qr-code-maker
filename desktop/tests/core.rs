@@ -118,15 +118,81 @@ fn release_parsing_accepts_only_this_repo() {
     assert_eq!(r.text, "2.0.1");
     assert!(r.installer.is_none());
 
+    let dl = "https://github.com/TheProtagon/qr-code-maker/releases/download/v2.0.1/";
+    let digest = "AB".repeat(32);
     let data = serde_json::json!({
         "tag_name": "v2.0.1",
+        "html_url": "file:///C:/Windows/System32/calc.exe",
         "assets": [{"name": "QRCodeMaker-Setup-2.0.1.exe",
-                    "browser_download_url": "https://github.com/TheProtagon/qr-code-maker/releases/download/v2.0.1/QRCodeMaker-Setup-2.0.1.exe",
-                    "digest": "sha256:ABCDEF"}]
+                    "browser_download_url": format!("{dl}QRCodeMaker-Setup-2.0.1.exe"),
+                    "digest": format!("sha256:{digest}")},
+                   {"name": "QRCodeMaker-Setup-2.0.1.exe.sig",
+                    "browser_download_url": format!("{dl}QRCodeMaker-Setup-2.0.1.exe.sig")}]
     });
     let r = updater::parse_release(&data).unwrap();
-    assert_eq!(r.installer.unwrap().sha256, "abcdef");
+    let i = r.installer.unwrap();
+    assert_eq!(i.sha256, digest.to_lowercase());
+    assert!(i.sig_url.ends_with(".exe.sig"));
+    // html_url goes to the shell, so anything but this repo's release pages is replaced.
     assert_eq!(r.page, "https://github.com/TheProtagon/qr-code-maker/releases/latest");
+}
+
+#[test]
+fn release_parsing_rejects_hijack_tricks() {
+    let dl = "https://github.com/TheProtagon/qr-code-maker/releases/download/";
+    let release = |tag: &str, assets: serde_json::Value| {
+        updater::parse_release(&serde_json::json!({"tag_name": tag, "assets": assets})).unwrap()
+    };
+    let pair = |exe_url: String, sig_url: String| {
+        serde_json::json!([
+            {"name": "QRCodeMaker-Setup-2.0.1.exe", "browser_download_url": exe_url},
+            {"name": "QRCodeMaker-Setup-2.0.1.exe.sig", "browser_download_url": sig_url},
+        ])
+    };
+    let ok = |t: &str| format!("{dl}v2.0.1/{t}");
+    // No signature file: nothing to install.
+    let r = release("v2.0.1", serde_json::json!([{"name": "QRCodeMaker-Setup-2.0.1.exe",
+        "browser_download_url": ok("QRCodeMaker-Setup-2.0.1.exe")}]));
+    assert!(r.installer.is_none());
+    // Path walking out of this repo, or a backslash, or a query.
+    for bad in [
+        format!("{dl}../../../evil/repo/releases/download/v2.0.1/QRCodeMaker-Setup-2.0.1.exe"),
+        format!("{dl}v2.0.1/..\\QRCodeMaker-Setup-2.0.1.exe"),
+        format!("{dl}v2.0.1/QRCodeMaker-Setup-2.0.1.exe?x=1"),
+        format!("{dl}%2e%2e/QRCodeMaker-Setup-2.0.1.exe"),
+    ] {
+        let r = release("v2.0.1", pair(bad.clone(), ok("QRCodeMaker-Setup-2.0.1.exe.sig")));
+        assert!(r.installer.is_none(), "{bad}");
+    }
+    // An older installer relabelled under a newer tag is ignored.
+    let r = release("v9.9.9", pair(ok("QRCodeMaker-Setup-2.0.1.exe"), ok("QRCodeMaker-Setup-2.0.1.exe.sig")));
+    assert!(r.installer.is_none());
+    // A good pair.
+    let r = release("v2.0.1", pair(ok("QRCodeMaker-Setup-2.0.1.exe"), ok("QRCodeMaker-Setup-2.0.1.exe.sig")));
+    assert!(r.installer.is_some());
+}
+
+#[test]
+fn signatures_bind_key_version_file_and_hash() {
+    use ed25519_dalek::{Signer, SigningKey};
+    let key = SigningKey::from_bytes(&[7u8; 32]);
+    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    let public = hex(&key.verifying_key().to_bytes());
+    let sha = "ab".repeat(32);
+    let name = "QRCodeMaker-Setup-2.0.1.exe";
+    let msg = updater::signed_message("2.0.1", name, &sha).unwrap();
+    let sig = hex(&key.sign(msg.as_bytes()).to_bytes());
+    assert!(updater::verify_with_key(&public, "2.0.1", name, &sha, &sig));
+    assert!(updater::verify_with_key(&public, "2.0.1", name, &sha.to_uppercase(), &format!("{sig}\n")));
+    assert!(!updater::verify_with_key(&public, "2.0.2", name, &sha, &sig), "other version");
+    assert!(!updater::verify_with_key(&public, "2.0.1", "QRCodeMaker-Setup-2.0.2.exe", &sha, &sig), "other file");
+    assert!(!updater::verify_with_key(&public, "2.0.1", name, &"cd".repeat(32), &sig), "other content");
+    let other = hex(&SigningKey::from_bytes(&[8u8; 32]).verifying_key().to_bytes());
+    assert!(!updater::verify_with_key(&other, "2.0.1", name, &sha, &sig), "other key");
+    // The real key built into the app is not this test key.
+    assert!(!updater::verify_signature("2.0.1", name, &sha, &sig));
+    // Newlines can't smuggle a second field into the signed text.
+    assert!(updater::signed_message("2.0.1\nfile=x", name, &sha).is_err());
 }
 
 #[test]
@@ -170,4 +236,10 @@ fn prefs_read_python_written_file() {
     std::fs::write(dir.join("update.json"), "not json").unwrap();
     assert!(!updater::Prefs::new(&dir).hidden("2.0.1"), "a broken file is ignored");
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn vcard_line_breaks_cannot_add_fields() {
+    let v = core::build_vcard("A\r\nB", "1\nEMAIL:x@evil", "", "", "");
+    assert_eq!(v, "BEGIN:VCARD\nVERSION:3.0\nFN:A\\nB\nN:A\\nB;;;;\nTEL:1EMAIL:x@evil\nEND:VCARD");
 }
