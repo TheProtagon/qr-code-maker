@@ -1,6 +1,6 @@
 [package]
 name = "qr-code-maker"
-version = "2.0.1"
+version = "2.1.0"
 edition = "2021"
 description = "QR code maker"
 license = "MIT"
@@ -9,6 +9,11 @@ publish = false
 [[bin]]
 name = "qr-code-maker"
 path = "src/main.rs"
+
+# Command-line tool: single codes and CSV batches (see src/bin/qr-cli.rs).
+[[bin]]
+name = "qr-cli"
+path = "src/bin/qr-cli.rs"
 
 [lib]
 name = "qrmaker"
@@ -60,3 +65,4 @@ panic = "abort"
 
 [dev-dependencies]
 getrandom = "0.2"
+rqrr = { version = "0.11", default-features = false }

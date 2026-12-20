@@ -27,47 +27,10 @@
 
   <main class="cols">
     <section class="left">
-      <div class="tabs" role="tablist">
-        <button class="tab on" data-t="text" role="tab">Text / URL</button>
-        <button class="tab" data-t="wifi" role="tab">Wi-Fi</button>
-        <button class="tab" data-t="contact" role="tab">Contact</button>
-        <button class="tab" data-t="email" role="tab">Email</button>
-        <button class="tab" data-t="sms" role="tab">SMS</button>
-      </div>
+      <!-- Tabs and forms are built by app.js from the form schema in qr.js (QRCore.KINDS). -->
+      <div class="tabs" role="tablist"></div>
 
-      <div class="forms">
-        <form class="form on" data-t="text">
-          <label>Text or link<textarea name="v" rows="3" placeholder="https://example.com"></textarea></label>
-        </form>
-        <form class="form" data-t="wifi">
-          <label>Network name<input name="ssid" placeholder="HomeWiFi"></label>
-          <label>Password
-            <span class="pw"><input name="pw" type="password" autocomplete="off">
-            <button type="button" class="ghost sm" id="pwshow">Show</button></span>
-          </label>
-          <label>Security<select name="sec"><option>WPA</option><option>WEP</option><option value="None">None (open)</option></select></label>
-        </form>
-        <form class="form" data-t="contact">
-          <div class="pair">
-            <label>Name<input name="name" placeholder="Alex Kim"></label>
-            <label>Company<input name="org" placeholder="Acme"></label>
-          </div>
-          <div class="pair">
-            <label>Phone<input name="phone" placeholder="+1 555 0100"></label>
-            <label>Email<input name="email" placeholder="alex@example.com"></label>
-          </div>
-          <label>Website<input name="url" placeholder="https://example.com"></label>
-        </form>
-        <form class="form" data-t="email">
-          <label>To<input name="to" placeholder="hello@example.com"></label>
-          <label>Subject<input name="subject" placeholder="Hi"></label>
-          <label>Message<textarea name="body" rows="2"></textarea></label>
-        </form>
-        <form class="form" data-t="sms">
-          <label>Phone<input name="phone" placeholder="+1 555 0100"></label>
-          <label>Message<textarea name="msg" rows="2" placeholder="On my way"></textarea></label>
-        </form>
-      </div>
+      <div class="forms"></div>
 
       <div class="style">
         <div class="lbl">Colors</div>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; padding: 36px; background: #f3f4f7; color: #1f2430;
+    font-family: "Segoe UI", "Leelawadee UI", Tahoma, sans-serif; font-size: 25px; line-height: 1.4;
+  }
+  h1 { font-size: 44px; font-weight: 700; display: inline; }
+  .sub { color: #5b6170; font-size: 24px; margin-left: 22px; }
+  .top { margin-bottom: 24px; }
+  .card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .head { background: #1e2433; color: #fff; padding: 16px 26px; }
+  .head b { font-size: 32px; } .head span { font-size: 22px; opacity: .95; margin-left: 16px; }
+  .list { padding: 8px 26px 14px; }
+  .ver { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: flex-start; padding: 16px 0; border-top: 1px solid #e6e8ee; }
+  .ver:first-child { border-top: 0; }
+  .tag { justify-self: start; font-weight: 700; background: #1e2433; color: #fff; border-radius: 8px; padding: 2px 12px; font-size: 24px; }
+  .tag.new { background: #16a34a; }
+  .ver.latest { background: #effaf2; margin: 0 -26px; padding: 18px 26px; }
+  .ver b { font-weight: 700; }
+  .ver .what { font-size: 24px; }
+  .ver ul { margin: 6px 0 0 26px; font-size: 23px; color: #3b4150; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>QR code maker — แต่ละเวอร์ชันต่างกันอย่างไร</h1>
+    <span class="sub">เลขเวอร์ชันดูได้ข้างชื่อโปรแกรม (ตั้งแต่ 1.0.1) · ล่าสุดคือ 2.1.0</span>
+  </div>
+
+  <div class="card">
+    <div class="head"><b>ประวัติเวอร์ชัน</b><span>ใหม่สุดอยู่บนสุด</span></div>
+    <div class="list">
+      <div class="ver latest"><span class="tag new">2.1.0</span><div class="what"><b>QR แบบใหม่ 2 แบบ และแก้บั๊ก</b>
+        <ul>
+          <li>ตำแหน่งบนแผนที่ (Location) และนัดหมาย (Event)</li>
+          <li>แก้ข้อความภาษาญี่ปุ่นที่สแกนแล้วได้ตัวอักษรผิด</li>
+          <li>แก้ชื่อ Wi-Fi ที่คัดลอกมาพร้อมอักขระซ่อน จนมือถือหาเครือข่ายไม่เจอ</li>
+        </ul></div></div>
+      <div class="ver"><span class="tag">2.0.1</span><div class="what"><b>อัปเดตปลอดภัยขึ้น</b> ติดตั้งเฉพาะไฟล์อัปเดตที่ผู้พัฒนาเซ็นรับรองแล้ว ไฟล์ปลอมจะไม่ถูกติดตั้ง · แก้บั๊กเล็กน้อย</div></div>
+      <div class="ver"><span class="tag">2.0.0</span><div class="what"><b>เขียนใหม่ทั้งหมด</b> เปิดเร็วขึ้นมาก (ไม่ถึง 1 วินาที) กินแรมน้อยลง ไม่ต้องใช้ WebView2 · ช่องสีพิมพ์รหัสสีได้ · ดับเบิลคลิกแถบชื่อเพื่อขยายเต็มจอ</div></div>
+      <div class="ver"><span class="tag">1.0.6–1.0.8</span><div class="what">มุมหน้าต่างโค้งแบบ Apple · 1.0.8 โลโก้ขนาดเท่ากันทุกขนาด รูปจากมือถือไม่หมุนเอง</div></div>
+      <div class="ver"><span class="tag">1.0.4–1.0.5</span><div class="what">หน้าต่างโค้งมน มีปุ่มย่อ/ปิดในกรอบ · 1.0.5 แก้กล่อง error ตอนปิด/อัปเดต</div></div>
+      <div class="ver"><span class="tag">1.0.2–1.0.3</span><div class="what">อัปเดตตัวเองได้ (1.0.3 ไม่มีอะไรเปลี่ยน ใช้ทดสอบ)</div></div>
+      <div class="ver"><span class="tag">1.0.1</span><div class="what">โลโก้เต็มช่อง ไม่มีขอบขาวเกิน · แสดงเลขเวอร์ชัน</div></div>
+      <div class="ver"><span class="tag">1.0.0</span><div class="what">เวอร์ชันแรก</div></div>
+    </div>
+  </div>
+</body>
+</html>

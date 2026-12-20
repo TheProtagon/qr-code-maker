@@ -15,25 +15,32 @@ export global Theme {
     out property <color> danger: dark ? #f2b8b5 : #b3261e;
 }
 
+// One form field, built in main.rs from the schema in src/payload.rs (KINDS).
+export struct FieldUi {
+    index: int,           // position in the kind's field list, sent back on edits
+    label: string,
+    input: string,        // "line", "multiline", "password" or "choice"
+    placeholder: string,
+    value: string,
+    rows: int,            // multiline height in text rows
+    choices: [string],    // labels, for "choice"
+    choice-index: int,
+}
+
+// A form row: one field, or two side by side.
+export struct RowUi {
+    fields: [FieldUi],
+}
+
 export global AppState {
     in property <string> version;
-    // form
-    in-out property <int> kind; // 0 text, 1 wifi, 2 contact, 3 email, 4 sms
-    in-out property <string> v;
-    in-out property <string> ssid;
-    in-out property <string> pw;
+    // form: tabs and fields come from the schema, so a new payload type needs no UI code here
+    in-out property <int> kind;           // index into kinds
+    in property <[string]> kinds;         // tab labels
+    in property <[string]> kinds-row1;    // the same labels split over two rows, for narrow columns
+    in property <[string]> kinds-row2;
+    in property <[RowUi]> form;           // the current kind's fields
     in-out property <bool> pw-show;
-    in-out property <int> sec-index; // WPA, WEP, None
-    in-out property <string> c-name;
-    in-out property <string> c-org;
-    in-out property <string> c-phone;
-    in-out property <string> c-email;
-    in-out property <string> c-url;
-    in-out property <string> e-to;
-    in-out property <string> e-subject;
-    in-out property <string> e-body;
-    in-out property <string> s-phone;
-    in-out property <string> s-msg;
     // style
     in-out property <string> fg-hex: "#111111";
     in-out property <string> bg-hex: "#ffffff";
@@ -58,6 +65,9 @@ export global AppState {
 
     callback changed();        // typed: render after a short pause
     callback render-now();
+    callback kind-picked(int);              // a tab was clicked: main.rs fills `form`
+    callback field-edited(int, string);     // field index, new text
+    callback field-chosen(int, int);        // field index, choice index
     callback pick-color(int);  // 0 code, 1 background
     callback color-edited(int);
     callback choose-logo();
@@ -170,7 +180,7 @@ component Tab inherits Rectangle {
         mouse-cursor: pointer;
         clicked => {
             AppState.kind = root.index;
-            AppState.render-now();
+            AppState.kind-picked(root.index);
         }
     }
 }
@@ -263,55 +273,49 @@ component LeftPanel inherits VerticalLayout {
     if !root.two-rows: HorizontalLayout {
         spacing: 4px;
         alignment: start;
-        Tab { text: "Text / URL"; index: 0; }
-        Tab { text: "Wi-Fi"; index: 1; }
-        Tab { text: "Contact"; index: 2; }
-        Tab { text: "Email"; index: 3; }
-        Tab { text: "SMS"; index: 4; }
+        for label[i] in AppState.kinds: Tab { text: label; index: i; }
     }
     if root.two-rows: VerticalLayout {
         spacing: 4px;
         HorizontalLayout {
             spacing: 4px;
             alignment: start;
-            Tab { text: "Text / URL"; index: 0; }
-            Tab { text: "Wi-Fi"; index: 1; }
-            Tab { text: "Contact"; index: 2; }
+            for label[i] in AppState.kinds-row1: Tab { text: label; index: i; }
         }
         HorizontalLayout {
             spacing: 4px;
             alignment: start;
-            Tab { text: "Email"; index: 3; }
-            Tab { text: "SMS"; index: 4; }
+            for label[i] in AppState.kinds-row2: Tab { text: label; index: i + AppState.kinds-row1.length; }
         }
     }
 
+    // The current kind's form, built from the schema (src/payload.rs). Edits go to main.rs, which
+    // keeps every kind's values, so switching tabs and back keeps what was typed.
     VerticalLayout {
         min-height: 150px;
         alignment: start;
-        if AppState.kind == 0: Field {
-            label: "Text or link";
-            TextEdit {
-                height: 92px;
-                text <=> AppState.v;
-                placeholder-text: "https://example.com";
-                wrap: word-wrap;
-                edited => { AppState.changed(); }
-            }
-        }
-        if AppState.kind == 1: VerticalLayout {
-            Field {
-                label: "Network name";
-                LineEdit { text <=> AppState.ssid; placeholder-text: "HomeWiFi"; edited => { AppState.changed(); } }
-            }
-            Field {
-                label: "Password";
-                HorizontalLayout {
+        for row in AppState.form: HorizontalLayout {
+            spacing: 10px;
+            for f in row.fields: Field {
+                label: f.label;
+                if f.input == "line": LineEdit {
+                    text: f.value;
+                    placeholder-text: f.placeholder;
+                    edited(t) => { AppState.field-edited(f.index, t); }
+                }
+                if f.input == "multiline": TextEdit {
+                    height: f.rows * 24px + 20px;
+                    text: f.value;
+                    placeholder-text: f.placeholder;
+                    wrap: word-wrap;
+                    edited(t) => { AppState.field-edited(f.index, t); }
+                }
+                if f.input == "password": HorizontalLayout {
                     spacing: 6px;
                     LineEdit {
-                        text <=> AppState.pw;
+                        text: f.value;
                         input-type: AppState.pw-show ? InputType.text : InputType.password;
-                        edited => { AppState.changed(); }
+                        edited(t) => { AppState.field-edited(f.index, t); }
                     }
                     Ghost {
                         text: AppState.pw-show ? "Hide" : "Show";
@@ -320,42 +324,11 @@ component LeftPanel inherits VerticalLayout {
                         clicked => { AppState.pw-show = !AppState.pw-show; }
                     }
                 }
-            }
-            Field {
-                label: "Security";
-                ComboBox {
-                    model: ["WPA", "WEP", "None (open)"];
-                    current-index <=> AppState.sec-index;
-                    selected => { AppState.render-now(); }
+                if f.input == "choice": ComboBox {
+                    model: f.choices;
+                    current-index: f.choice-index;
+                    selected => { AppState.field-chosen(f.index, self.current-index); }
                 }
-            }
-        }
-        if AppState.kind == 2: VerticalLayout {
-            HorizontalLayout {
-                spacing: 10px;
-                Field { label: "Name"; LineEdit { text <=> AppState.c-name; placeholder-text: "Alex Kim"; edited => { AppState.changed(); } } }
-                Field { label: "Company"; LineEdit { text <=> AppState.c-org; placeholder-text: "Acme"; edited => { AppState.changed(); } } }
-            }
-            HorizontalLayout {
-                spacing: 10px;
-                Field { label: "Phone"; LineEdit { text <=> AppState.c-phone; placeholder-text: "+1 555 0100"; edited => { AppState.changed(); } } }
-                Field { label: "Email"; LineEdit { text <=> AppState.c-email; placeholder-text: "alex@example.com"; edited => { AppState.changed(); } } }
-            }
-            Field { label: "Website"; LineEdit { text <=> AppState.c-url; placeholder-text: "https://example.com"; edited => { AppState.changed(); } } }
-        }
-        if AppState.kind == 3: VerticalLayout {
-            Field { label: "To"; LineEdit { text <=> AppState.e-to; placeholder-text: "hello@example.com"; edited => { AppState.changed(); } } }
-            Field { label: "Subject"; LineEdit { text <=> AppState.e-subject; placeholder-text: "Hi"; edited => { AppState.changed(); } } }
-            Field {
-                label: "Message";
-                TextEdit { height: 68px; text <=> AppState.e-body; wrap: word-wrap; edited => { AppState.changed(); } }
-            }
-        }
-        if AppState.kind == 4: VerticalLayout {
-            Field { label: "Phone"; LineEdit { text <=> AppState.s-phone; placeholder-text: "+1 555 0100"; edited => { AppState.changed(); } } }
-            Field {
-                label: "Message";
-                TextEdit { height: 68px; text <=> AppState.s-msg; placeholder-text: "On my way"; wrap: word-wrap; edited => { AppState.changed(); } }
             }
         }
     }
@@ -621,7 +594,7 @@ export component AppWindow inherits Window {
                 width: root.left-w;
                 content-width: self.visible-width;
                 content-height: lp.preferred-height;
-                lp := LeftPanel { width: parent.width; two-rows: root.left-w < 360px; }
+                lp := LeftPanel { width: parent.width; two-rows: root.left-w < 560px; }
             }
             Rectangle { width: 1px; background: Theme.border; }
             ScrollView {
@@ -638,7 +611,7 @@ export component AppWindow inherits Window {
             stack := VerticalLayout {
                 width: parent.width;
                 alignment: start;
-                LeftPanel { }
+                LeftPanel { two-rows: root.width < 600px; }
                 Hairline { }
                 RightPanel { avail: parent.width; }
             }

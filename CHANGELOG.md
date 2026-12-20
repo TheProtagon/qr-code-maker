@@ -6,6 +6,33 @@ service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbe
 Folder names changed on 2026-12-20 (after 2.0.0): `Rust rewrite/` is now `desktop/`, `Local/` is now
 `legacy/python-app/`, and the Thai guides are in `docs/`. Entries below use the names of their time.
 
+## 2.1.0 - 2026-12-20
+
+New QR types, a command-line tool and a full test suite.
+
+- Two new types: **Location** (a map pin, `geo:` with an optional place name) and **Event** (a calendar
+  entry, all-day or with times). Bad coordinates and dates get a clear message in the preview area.
+- Tabs and forms are built from one list of types (`src/payload.rs`), so the window now has 7 tabs;
+  at the default width they wrap onto two rows.
+- Fix: Japanese text could scan as different characters. Some of it was stored in Shift JIS kanji mode;
+  any non-ASCII text is now stored as plain UTF-8 bytes, like the website.
+- Fix: a Wi-Fi name or other field pasted with an invisible byte-order mark (U+FEFF) kept it, so phones
+  looked for the wrong network. Both apps now trim the same characters.
+- A misspelled or unknown field, or an unknown Wi-Fi security value, is now an error instead of
+  silently giving an empty field.
+- New `qr-cli` command-line tool (not in the installer yet): single codes and CSV batches. See
+  `desktop/README.md`.
+- Tests: 137 desktop tests, split by area, including codes decoded again with an independent reader;
+  the website has 131. Shared case files in `tests/` keep both apps' answers identical, and GitHub
+  Actions runs both suites on every push. Explainer: `docs/test-suite.html`.
+
+## web 1.1.0 - 2026-12-20
+
+- Location and Event codes, the same as the desktop app, with the same error messages.
+- Tabs and forms are built from the type list in `qr.js` instead of hand-written HTML.
+- Same trimming fix as the desktop app (U+0085 is now trimmed too); unknown fields are an error.
+- "Get the Windows app" downloads the 2.1.0 installer.
+
 ## 2.0.1 - 2026-12-20
 
 Security release. The first version that checks update signatures; 2.0.0 updates to it the usual way.

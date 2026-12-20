@@ -1,0 +1,467 @@
+{
+ "about": "Shared payload test cases. The desktop app (desktop/tests/payloads.rs) and the website (website/tests/payloads.test.js) must both turn each 'fields' into exactly 'payload'. Trimmed fields drop Unicode whitespace plus U+FEFF (byte-order mark) at both ends; v, pw, body and msg are kept as typed.",
+ "payloads": [
+  {
+   "note": "Wi-Fi special characters are escaped",
+   "kind": "wifi",
+   "fields": { "ssid": "Home;Net", "pw": "p:a\\ss,\"x\"", "sec": "WPA" },
+   "payload": "WIFI:T:WPA;S:Home\\;Net;P:p\\:a\\\\ss\\,\\\"x\\\";;"
+  },
+  {
+   "note": "a pasted byte-order mark before the SSID is dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\uFEFFHome", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Home;P:x;;"
+  },
+  {
+   "note": "a byte-order mark after the SSID is dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "Home \uFEFF", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Home;P:x;;"
+  },
+  {
+   "note": "no-break spaces around the SSID are dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\u00A0Cafe\u00A0", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Cafe;P:x;;"
+  },
+  {
+   "note": "a zero-width space is not whitespace, so it stays",
+   "kind": "wifi",
+   "fields": { "ssid": "\u200BCafe", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:\u200BCafe;P:x;;"
+  },
+  {
+   "note": "the password is kept exactly as typed, spaces and byte-order mark included",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": " x\uFEFF" },
+   "payload": "WIFI:T:WPA;S:Home;P: x\uFEFF;;"
+  },
+  {
+   "note": "an open network leaves out the password",
+   "kind": "wifi",
+   "fields": { "ssid": "Open", "pw": "ignored", "sec": "None" },
+   "payload": "WIFI:T:nopass;S:Open;;"
+  },
+  {
+   "note": "vCard escaping; line breaks in the phone number are removed",
+   "kind": "contact",
+   "fields": { "name": "Doe, Jane; Dr.\r\nX", "phone": "+1 555\n0100", "org": "A\\B" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Doe\\, Jane\\; Dr.\\nX\nN:Doe\\, Jane\\; Dr.\\nX;;;;\nORG:A\\\\B\nTEL:+1 5550100\nEND:VCARD"
+  },
+  {
+   "note": "ideographic spaces around a name are dropped",
+   "kind": "contact",
+   "fields": { "name": "\u3000Taro\u3000" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Taro\nN:Taro;;;;\nEND:VCARD"
+  },
+  {
+   "note": "U+0085 (next line) around a name is dropped",
+   "kind": "contact",
+   "fields": { "name": "\u0085Name\u0085" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Name\nN:Name;;;;\nEND:VCARD"
+  },
+  {
+   "note": "mixed byte-order marks, next-line characters and spaces are all dropped",
+   "kind": "contact",
+   "fields": { "name": "\uFEFF\u0085 Name \u0085\uFEFF" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Name\nN:Name;;;;\nEND:VCARD"
+  },
+  {
+   "note": "email subject and body are percent-encoded like Python's urllib.parse.quote",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": "Hi! (it's *me*) ~/x", "body": "line1\nl\u00E9ne 2 & ?=#" },
+   "payload": "mailto:a@b.c?subject=Hi%21%20%28it%27s%20%2Ame%2A%29%20~/x&body=line1%0Al%C3%A9ne%202%20%26%20%3F%3D%23"
+  },
+  {
+   "note": "emoji are encoded as UTF-8",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": "emoji \uD83D\uDE00" },
+   "payload": "mailto:a@b.c?subject=emoji%20%F0%9F%98%80"
+  },
+  {
+   "note": "the SMS phone is trimmed, the message is not",
+   "kind": "sms",
+   "fields": { "phone": " 555 ", "msg": " keep spaces " },
+   "payload": "SMSTO:555: keep spaces "
+  },
+  {
+   "note": "plain text is kept exactly as typed",
+   "kind": "text",
+   "fields": { "v": "  raw  \n" },
+   "payload": "  raw  \n"
+  },
+  {
+   "note": "plain text keeps U+0085 too",
+   "kind": "text",
+   "fields": { "v": "\u0085next-line" },
+   "payload": "\u0085next-line"
+  },
+  {
+   "note": "a misspelled field name is an error, not a silently empty field",
+   "kind": "wifi",
+   "fields": { "ssdi": "Home", "pw": "x" },
+   "error": "Unknown field for wifi: ssdi"
+  },
+  {
+   "note": "an unknown type is an error",
+   "kind": "fax",
+   "fields": {},
+   "error": "Unknown type: fax"
+  },
+  {
+   "note": "an unknown Wi-Fi security value is an error",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "x", "sec": "WPA9" },
+   "error": "Unknown Wi-Fi security: WPA9"
+  },
+  {
+   "note": "location: coordinates only",
+   "kind": "location",
+   "fields": { "lat": " 52.3731 ", "lon": "4.8922", "name": "" },
+   "payload": "geo:52.3731,4.8922"
+  },
+  {
+   "note": "location: the place name becomes the pin label, percent-encoded",
+   "kind": "location",
+   "fields": { "lat": "-33.8568", "lon": "151.2153", "name": "Opera House (Sydney) & more" },
+   "payload": "geo:-33.8568,151.2153?q=-33.8568,151.2153(Opera%20House%20%28Sydney%29%20%26%20more)"
+  },
+  {
+   "note": "location: whole degrees and the extremes are allowed",
+   "kind": "location",
+   "fields": { "lat": "-90", "lon": "180" },
+   "payload": "geo:-90,180"
+  },
+  {
+   "note": "location: nothing to make until both coordinates are filled in",
+   "kind": "location",
+   "fields": { "lat": "52.37", "lon": "" },
+   "payload": ""
+  },
+  {
+   "note": "location: latitude out of range",
+   "kind": "location",
+   "fields": { "lat": "90.5", "lon": "0" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: a comma decimal is rejected",
+   "kind": "location",
+   "fields": { "lat": "52,37", "lon": "4.89" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: an exponent is rejected",
+   "kind": "location",
+   "fields": { "lat": "52.37", "lon": "1e2" },
+   "error": "Longitude must be a number from -180 to 180."
+  },
+  {
+   "note": "location: a leading plus is rejected",
+   "kind": "location",
+   "fields": { "lat": "+52.37", "lon": "4.89" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: a trailing dot is rejected",
+   "kind": "location",
+   "fields": { "lat": "52.", "lon": "4.89" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: longitude out of range",
+   "kind": "location",
+   "fields": { "lat": "0", "lon": "-180.01" },
+   "error": "Longitude must be a number from -180 to 180."
+  },
+  {
+   "note": "event: start and end times, title and place escaped like vCard text",
+   "kind": "event",
+   "fields": { "title": "Dinner; bring wine, cheese", "start": "2026-12-24 18:00", "end": "2026-12-24T21:30", "place": "Café Central\\Wien" },
+   "payload": "BEGIN:VEVENT\nSUMMARY:Dinner\\; bring wine\\, cheese\nDTSTART:20261224T180000\nDTEND:20261224T213000\nLOCATION:Café Central\\\\Wien\nEND:VEVENT"
+  },
+  {
+   "note": "event: seconds are accepted",
+   "kind": "event",
+   "fields": { "title": "Launch", "start": "2027-01-01 00:00:30" },
+   "payload": "BEGIN:VEVENT\nSUMMARY:Launch\nDTSTART:20270101T000030\nEND:VEVENT"
+  },
+  {
+   "note": "event: all-day dates, no title",
+   "kind": "event",
+   "fields": { "start": "2028-02-29", "end": "2028-03-01" },
+   "payload": "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20280229\nDTEND;VALUE=DATE:20280301\nEND:VEVENT"
+  },
+  {
+   "note": "event: nothing to make without a start",
+   "kind": "event",
+   "fields": { "title": "Party", "start": " " },
+   "payload": ""
+  },
+  {
+   "note": "event: 29 February only in leap years",
+   "kind": "event",
+   "fields": { "start": "2027-02-29" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: 2100 is not a leap year",
+   "kind": "event",
+   "fields": { "start": "2100-02-29" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: hour 24 is rejected",
+   "kind": "event",
+   "fields": { "start": "2026-12-24 24:00" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: other date orders are rejected",
+   "kind": "event",
+   "fields": { "start": "24/12/2026" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: a bad end",
+   "kind": "event",
+   "fields": { "start": "2026-12-24", "end": "2026-13-01" },
+   "error": "End: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: start and end must be the same kind",
+   "kind": "event",
+   "fields": { "start": "2026-12-24", "end": "2026-12-24 21:00" },
+   "error": "Start and end must both have a time, or both be dates only."
+  },
+  {
+   "note": "event: ending before the start",
+   "kind": "event",
+   "fields": { "start": "2026-12-24 18:00", "end": "2026-12-24 17:59" },
+   "error": "The event ends before it starts."
+  },
+  {
+   "note": "empty text makes no code",
+   "kind": "text",
+   "fields": { "v": "" },
+   "payload": ""
+  },
+  {
+   "note": "text keeps emoji, Thai and line breaks",
+   "kind": "text",
+   "fields": { "v": "\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\r\n\uD83C\uDF75" },
+   "payload": "\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\r\n\uD83C\uDF75"
+  },
+  {
+   "note": "an empty SSID makes no code, even with a password",
+   "kind": "wifi",
+   "fields": { "ssid": "", "pw": "secret", "sec": "WPA" },
+   "payload": ""
+  },
+  {
+   "note": "an SSID of only whitespace makes no code",
+   "kind": "wifi",
+   "fields": { "ssid": " \t\u3000\uFEFF ", "pw": "secret" },
+   "payload": ""
+  },
+  {
+   "note": "a missing security type means WPA",
+   "kind": "wifi",
+   "fields": { "ssid": "Home" },
+   "payload": "WIFI:T:WPA;S:Home;P:;;"
+  },
+  {
+   "note": "WEP is passed through",
+   "kind": "wifi",
+   "fields": { "ssid": "Old", "pw": "12345", "sec": "WEP" },
+   "payload": "WIFI:T:WEP;S:Old;P:12345;;"
+  },
+  {
+   "note": "the security type is trimmed",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "x", "sec": " WEP\t" },
+   "payload": "WIFI:T:WEP;S:Home;P:x;;"
+  },
+  {
+   "note": "the raw QR value nopass is not a form value (the form sends None), so it is an error",
+   "kind": "wifi",
+   "fields": { "ssid": "Open", "pw": "x", "sec": "nopass" },
+   "error": "Unknown Wi-Fi security: nopass"
+  },
+  {
+   "note": "tabs and line breaks around the SSID are dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\tHome\r\n", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Home;P:x;;"
+  },
+  {
+   "note": "every other Unicode whitespace character around the SSID is dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\u000B\u000C\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205FX\u205F\u202F\u2029\u2028\u200A\u0020", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:X;P:x;;"
+  },
+  {
+   "note": "U+180E (Mongolian vowel separator) is not whitespace, so it stays",
+   "kind": "wifi",
+   "fields": { "ssid": "\u180EX\u180E", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:\u180EX\u180E;P:x;;"
+  },
+  {
+   "note": "spaces inside the SSID are kept",
+   "kind": "wifi",
+   "fields": { "ssid": "My  Home Net", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:My  Home Net;P:x;;"
+  },
+  {
+   "note": "a password of only spaces is kept",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "   " },
+   "payload": "WIFI:T:WPA;S:Home;P:   ;;"
+  },
+  {
+   "note": "a trailing backslash in the password is escaped, so it can't eat the separator",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "pass\\" },
+   "payload": "WIFI:T:WPA;S:Home;P:pass\\\\;;"
+  },
+  {
+   "note": "every special character in the SSID is escaped",
+   "kind": "wifi",
+   "fields": { "ssid": "a\\b;c,d:e\"f", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:a\\\\b\\;c\\,d\\:e\\\"f;P:x;;"
+  },
+  {
+   "note": "a single quote, ampersand and equals sign are not escaped in Wi-Fi",
+   "kind": "wifi",
+   "fields": { "ssid": "Bob's & =", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Bob's & =;P:x;;"
+  },
+  {
+   "note": "a non-ASCII SSID is kept as is",
+   "kind": "wifi",
+   "fields": { "ssid": "Caf\u00E9 \uD83C\uDF75 \u0E1A\u0E49\u0E32\u0E19", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Caf\u00E9 \uD83C\uDF75 \u0E1A\u0E49\u0E32\u0E19;P:x;;"
+  },
+  {
+   "note": "a contact with every field empty makes no code",
+   "kind": "contact",
+   "fields": { "name": "", "phone": "", "email": "", "org": "", "url": "" },
+   "payload": ""
+  },
+  {
+   "note": "a contact with only whitespace makes no code",
+   "kind": "contact",
+   "fields": { "name": " ", "phone": "\t", "email": "\u00A0", "org": "\uFEFF", "url": "\n" },
+   "payload": ""
+  },
+  {
+   "note": "a contact with only a phone still gets empty name lines",
+   "kind": "contact",
+   "fields": { "phone": "+66 2 123 4567" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:\nN:;;;;\nTEL:+66 2 123 4567\nEND:VCARD"
+  },
+  {
+   "note": "all contact fields appear in a fixed order: org, phone, email, url",
+   "kind": "contact",
+   "fields": { "url": "https://x.example", "email": "j@x.example", "phone": "1", "org": "X", "name": "J" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nORG:X\nTEL:1\nEMAIL:j@x.example\nURL:https://x.example\nEND:VCARD"
+  },
+  {
+   "note": "phone, email and URL are trimmed but not escaped",
+   "kind": "contact",
+   "fields": { "name": "J", "phone": " 1;2 ", "email": " a,b@x ", "url": " https://x/?a=1;b=2 " },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nTEL:1;2\nEMAIL:a,b@x\nURL:https://x/?a=1;b=2\nEND:VCARD"
+  },
+  {
+   "note": "line breaks inside an email or URL are removed",
+   "kind": "contact",
+   "fields": { "name": "J", "email": "a@\r\nx.example", "url": "https://x\n/END:VCARD" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nEMAIL:a@x.example\nURL:https://x/END:VCARD\nEND:VCARD"
+  },
+  {
+   "note": "an organisation's line breaks and separators are escaped",
+   "kind": "contact",
+   "fields": { "name": "J", "org": "A, B; C\nD" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:J\nN:J;;;;\nORG:A\\, B\\; C\\nD\nEND:VCARD"
+  },
+  {
+   "note": "a typed backslash-n in a name stays two characters",
+   "kind": "contact",
+   "fields": { "name": "a\\nb" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:a\\\\nb\nN:a\\\\nb;;;;\nEND:VCARD"
+  },
+  {
+   "note": "a Thai name is kept as is",
+   "kind": "contact",
+   "fields": { "name": "\u0E2A\u0E21\u0E0A\u0E32\u0E22 \u0E43\u0E08\u0E14\u0E35" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:\u0E2A\u0E21\u0E0A\u0E32\u0E22 \u0E43\u0E08\u0E14\u0E35\nN:\u0E2A\u0E21\u0E0A\u0E32\u0E22 \u0E43\u0E08\u0E14\u0E35;;;;\nEND:VCARD"
+  },
+  {
+   "note": "an email without a recipient makes no code",
+   "kind": "email",
+   "fields": { "to": "", "subject": "s", "body": "b" },
+   "payload": ""
+  },
+  {
+   "note": "an email with only a recipient has no query",
+   "kind": "email",
+   "fields": { "to": " a@b.c " },
+   "payload": "mailto:a@b.c"
+  },
+  {
+   "note": "the email subject is trimmed, the body is not",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": " Hi ", "body": " x " },
+   "payload": "mailto:a@b.c?subject=Hi&body=%20x%20"
+  },
+  {
+   "note": "an email with only a body",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "body": "b" },
+   "payload": "mailto:a@b.c?body=b"
+  },
+  {
+   "note": "quote keeps letters, digits and _.-~/ and encodes plus as %2B",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": "a_b.c-d~e/f", "body": "1+1=2" },
+   "payload": "mailto:a@b.c?subject=a_b.c-d~e/f&body=1%2B1%3D2"
+  },
+  {
+   "note": "a Thai email body is percent-encoded as UTF-8",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "body": "\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35 \u0E04\u0E23\u0E31\u0E1A" },
+   "payload": "mailto:a@b.c?body=%E0%B8%AA%E0%B8%A7%E0%B8%B1%E0%B8%AA%E0%B8%94%E0%B8%B5%20%E0%B8%84%E0%B8%A3%E0%B8%B1%E0%B8%9A"
+  },
+  {
+   "note": "a percent sign in the body is encoded",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "body": "100%" },
+   "payload": "mailto:a@b.c?body=100%25"
+  },
+  {
+   "note": "an SMS without a phone makes no code",
+   "kind": "sms",
+   "fields": { "phone": "", "msg": "hi" },
+   "payload": ""
+  },
+  {
+   "note": "an SMS of only whitespace for a phone makes no code",
+   "kind": "sms",
+   "fields": { "phone": " \u00A0 ", "msg": "hi" },
+   "payload": ""
+  },
+  {
+   "note": "an SMS without a message keeps the trailing colon",
+   "kind": "sms",
+   "fields": { "phone": "555" },
+   "payload": "SMSTO:555:"
+  },
+  {
+   "note": "an SMS message keeps colons and line breaks",
+   "kind": "sms",
+   "fields": { "phone": "555", "msg": "a:b\nc" },
+   "payload": "SMSTO:555:a:b\nc"
+  }
+ ]
+}
