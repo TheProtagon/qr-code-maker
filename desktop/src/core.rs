@@ -3,6 +3,7 @@
 
 use base64::Engine;
 use image::{imageops, DynamicImage, ImageReader, Rgb, RgbImage, RgbaImage};
+use qrcode::bits::Bits;
 use qrcode::{EcLevel, QrCode, Version};
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -173,13 +174,32 @@ impl Matrix {
 }
 
 pub fn make_matrix(payload: &str, ec: &str) -> Result<Matrix, PayloadTooLong> {
-    let code = QrCode::with_error_correction_level(payload.as_bytes(), ec_level(ec)).map_err(|_| PayloadTooLong)?;
+    let level = ec_level(ec);
+    let code = if payload.is_ascii() {
+        // Automatic segments: digits and A-Z go in the denser numeric/alphanumeric modes.
+        QrCode::with_error_correction_level(payload.as_bytes(), level).map_err(|_| PayloadTooLong)?
+    } else {
+        // All UTF-8 bytes, like the website. The automatic split would store some UTF-8 byte pairs
+        // (in Japanese text, e.g. "日本語") as Shift JIS kanji, which phones then show as other characters.
+        utf8_byte_code(payload, level)?
+    };
     if !matches!(code.version(), Version::Normal(_)) {
         return Err(PayloadTooLong);
     }
     let size = code.width();
     let dark = code.to_colors().into_iter().map(|c| c == qrcode::Color::Dark).collect();
     Ok(Matrix { size, dark })
+}
+
+/// The smallest code holding `payload` as one byte-mode segment.
+fn utf8_byte_code(payload: &str, level: EcLevel) -> Result<QrCode, PayloadTooLong> {
+    for v in 1..=40 {
+        let mut bits = Bits::new(Version::Normal(v));
+        if bits.push_byte_data(payload.as_bytes()).is_ok() && bits.push_terminator(level).is_ok() {
+            return QrCode::with_bits(bits, level).map_err(|_| PayloadTooLong);
+        }
+    }
+    Err(PayloadTooLong)
 }
 
 pub fn version_of(m: &Matrix) -> usize {

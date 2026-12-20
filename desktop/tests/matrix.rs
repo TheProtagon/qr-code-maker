@@ -185,17 +185,44 @@ fn non_ascii_text_is_stored_as_utf8_bytes() {
     }
 }
 
-/// The qrcode crate's automatic segmentation treats some UTF-8 byte pairs as Shift JIS and stores them
-/// in Kanji mode. "日本語のテキスト" gets a Kanji segment in the middle (the bytes of "テキスト"), so a
-/// scanner reads Shift JIS kanji there instead of the katakana that was typed. The website always uses
-/// byte mode for such text and is not affected.
+/// Regression: the qrcode crate's automatic segmentation treats some UTF-8 byte pairs as Shift JIS and
+/// stores them in Kanji mode. "日本語のテキスト" got a Kanji segment in the middle (the bytes of "テキスト"),
+/// so a phone read Shift JIS kanji there instead of the katakana that was typed. make_matrix now stores
+/// any non-ASCII text as plain bytes, like the website. Mixed ASCII and Japanese counts as non-ASCII.
 #[test]
-#[ignore = "BUG: core::make_matrix stores some UTF-8 text (e.g. Japanese katakana) in Kanji mode, so it scans as different characters"]
 fn japanese_text_is_stored_as_utf8_bytes() {
-    for p in ["日本語のテキスト", "テキスト"] {
+    let long = "東京都千代田区丸の内一丁目テキスト".repeat(20);
+    for p in ["日本語のテキスト", "テキスト", "カタカナとひらがな", "Tel 03-1234-5678 テキスト", "WIFI:T:WPA;S:カフェ;P:x;;", long.as_str()] {
         for ec in EC_LEVELS {
             let m = core::make_matrix(p, ec).unwrap();
             assert_eq!(m.dark, byte_mode_matrix(p, core::version_of(&m), ec), "{p} at {ec}");
         }
+    }
+}
+
+/// Byte-mode codes still use the smallest version the text fits in.
+#[test]
+fn non_ascii_uses_the_smallest_version() {
+    for p in ["é", "テキスト", &"日本".repeat(30), &"😀".repeat(100)] {
+        for ec in EC_LEVELS {
+            let v = core::version_of(&core::make_matrix(p, ec).unwrap());
+            if v > 1 {
+                let mut bits = Bits::new(Version::Normal(v as i16 - 1));
+                let fits = bits.push_byte_data(p.as_bytes()).is_ok() && bits.push_terminator(core::ec_level(ec)).is_ok();
+                assert!(!fits, "{p:?} at {ec}: version {v} chosen but {} would do", v - 1);
+            }
+        }
+    }
+}
+
+/// The byte limit for non-ASCII text is the byte-mode capacity of version 40 (2953 bytes at L, 1273 at H).
+#[test]
+fn non_ascii_capacity_limit() {
+    // "é" is 2 bytes in UTF-8; "x" pads to an exact byte count.
+    let text = |bytes: usize| format!("{}{}", "é".repeat(bytes / 2), "x".repeat(bytes % 2));
+    for (ec, cap) in [("L", 2953), ("H", 1273)] {
+        let m = core::make_matrix(&text(cap), ec).unwrap();
+        assert_eq!(core::version_of(&m), 40, "{ec}");
+        assert!(core::make_matrix(&text(cap + 1), ec).is_err(), "{ec}: one byte over");
     }
 }
