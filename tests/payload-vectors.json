@@ -96,6 +96,150 @@
    "kind": "text",
    "fields": { "v": "\u0085next-line" },
    "payload": "\u0085next-line"
+  },
+  {
+   "note": "a misspelled field name is an error, not a silently empty field",
+   "kind": "wifi",
+   "fields": { "ssdi": "Home", "pw": "x" },
+   "error": "Unknown field for wifi: ssdi"
+  },
+  {
+   "note": "an unknown type is an error",
+   "kind": "fax",
+   "fields": {},
+   "error": "Unknown type: fax"
+  },
+  {
+   "note": "an unknown Wi-Fi security value is an error",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": "x", "sec": "WPA9" },
+   "error": "Unknown Wi-Fi security: WPA9"
+  },
+  {
+   "note": "location: coordinates only",
+   "kind": "location",
+   "fields": { "lat": " 52.3731 ", "lon": "4.8922", "name": "" },
+   "payload": "geo:52.3731,4.8922"
+  },
+  {
+   "note": "location: the place name becomes the pin label, percent-encoded",
+   "kind": "location",
+   "fields": { "lat": "-33.8568", "lon": "151.2153", "name": "Opera House (Sydney) & more" },
+   "payload": "geo:-33.8568,151.2153?q=-33.8568,151.2153(Opera%20House%20%28Sydney%29%20%26%20more)"
+  },
+  {
+   "note": "location: whole degrees and the extremes are allowed",
+   "kind": "location",
+   "fields": { "lat": "-90", "lon": "180" },
+   "payload": "geo:-90,180"
+  },
+  {
+   "note": "location: nothing to make until both coordinates are filled in",
+   "kind": "location",
+   "fields": { "lat": "52.37", "lon": "" },
+   "payload": ""
+  },
+  {
+   "note": "location: latitude out of range",
+   "kind": "location",
+   "fields": { "lat": "90.5", "lon": "0" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: a comma decimal is rejected",
+   "kind": "location",
+   "fields": { "lat": "52,37", "lon": "4.89" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: an exponent is rejected",
+   "kind": "location",
+   "fields": { "lat": "52.37", "lon": "1e2" },
+   "error": "Longitude must be a number from -180 to 180."
+  },
+  {
+   "note": "location: a leading plus is rejected",
+   "kind": "location",
+   "fields": { "lat": "+52.37", "lon": "4.89" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: a trailing dot is rejected",
+   "kind": "location",
+   "fields": { "lat": "52.", "lon": "4.89" },
+   "error": "Latitude must be a number from -90 to 90."
+  },
+  {
+   "note": "location: longitude out of range",
+   "kind": "location",
+   "fields": { "lat": "0", "lon": "-180.01" },
+   "error": "Longitude must be a number from -180 to 180."
+  },
+  {
+   "note": "event: start and end times, title and place escaped like vCard text",
+   "kind": "event",
+   "fields": { "title": "Dinner; bring wine, cheese", "start": "2026-12-24 18:00", "end": "2026-12-24T21:30", "place": "Café Central\\Wien" },
+   "payload": "BEGIN:VEVENT\nSUMMARY:Dinner\\; bring wine\\, cheese\nDTSTART:20261224T180000\nDTEND:20261224T213000\nLOCATION:Café Central\\\\Wien\nEND:VEVENT"
+  },
+  {
+   "note": "event: seconds are accepted",
+   "kind": "event",
+   "fields": { "title": "Launch", "start": "2027-01-01 00:00:30" },
+   "payload": "BEGIN:VEVENT\nSUMMARY:Launch\nDTSTART:20270101T000030\nEND:VEVENT"
+  },
+  {
+   "note": "event: all-day dates, no title",
+   "kind": "event",
+   "fields": { "start": "2028-02-29", "end": "2028-03-01" },
+   "payload": "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20280229\nDTEND;VALUE=DATE:20280301\nEND:VEVENT"
+  },
+  {
+   "note": "event: nothing to make without a start",
+   "kind": "event",
+   "fields": { "title": "Party", "start": " " },
+   "payload": ""
+  },
+  {
+   "note": "event: 29 February only in leap years",
+   "kind": "event",
+   "fields": { "start": "2027-02-29" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: 2100 is not a leap year",
+   "kind": "event",
+   "fields": { "start": "2100-02-29" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: hour 24 is rejected",
+   "kind": "event",
+   "fields": { "start": "2026-12-24 24:00" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: other date orders are rejected",
+   "kind": "event",
+   "fields": { "start": "24/12/2026" },
+   "error": "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: a bad end",
+   "kind": "event",
+   "fields": { "start": "2026-12-24", "end": "2026-13-01" },
+   "error": "End: use YYYY-MM-DD or YYYY-MM-DD HH:MM."
+  },
+  {
+   "note": "event: start and end must be the same kind",
+   "kind": "event",
+   "fields": { "start": "2026-12-24", "end": "2026-12-24 21:00" },
+   "error": "Start and end must both have a time, or both be dates only."
+  },
+  {
+   "note": "event: ending before the start",
+   "kind": "event",
+   "fields": { "start": "2026-12-24 18:00", "end": "2026-12-24 17:59" },
+   "error": "The event ends before it starts."
   }
  ]
 }

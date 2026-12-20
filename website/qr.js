@@ -55,24 +55,143 @@
     return phone ? `SMSTO:${phone}:${message}` : "";
   }
 
+  function buildLocation(lat, lon, name = "") {
+    // The ?q= form makes map apps show the name as the pin's label.
+    return name ? `geo:${lat},${lon}?q=${lat},${lon}(${quote(name)})` : `geo:${lat},${lon}`;
+  }
+
+  /** start/end: results of parseWhen; end may be null. */
+  function buildEvent(title, start, end = null, place = "") {
+    const lines = ["BEGIN:VEVENT"];
+    if (title) lines.push(`SUMMARY:${escVcard(title)}`);
+    lines.push("DTSTART" + start.ical);
+    if (end) lines.push("DTEND" + end.ical);
+    if (place) lines.push(`LOCATION:${escVcard(place)}`);
+    lines.push("END:VEVENT");
+    return lines.join("\n");
+  }
+
+  const pad = (n, w = 2) => String(n).padStart(w, "0");
+  const daysIn = (y, m) => (m === 2 ? ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28)
+                                    : [4, 6, 9, 11].includes(m) ? 30 : 31);
+
+  /** "YYYY-MM-DD", "YYYY-MM-DD HH:MM" or with "T", optionally ":SS" -> { time, key, ical } or null. */
+  function parseWhen(text) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
+    if (!m) return null;
+    const [y, mo, d] = [+m[1], +m[2], +m[3]];
+    if (mo < 1 || mo > 12 || d < 1 || d > daysIn(y, mo)) return null;
+    const date = `${pad(y, 4)}${pad(mo)}${pad(d)}`;
+    if (m[4] === undefined) return { time: false, key: date + "000000", ical: `;VALUE=DATE:${date}` };
+    const [h, mi, s] = [+m[4], +m[5], +(m[6] || 0)];
+    if (h > 23 || mi > 59 || s > 59) return null;
+    const t = `${pad(h)}${pad(mi)}${pad(s)}`;
+    return { time: true, key: date + t, ical: `:${date}T${t}` };
+  }
+
+  /** A plain decimal ("-33.8688") within ±limit, returned as typed; else null. */
+  const coordinate = (text, limit) =>
+    (/^-?\d{1,3}(\.\d+)?$/.test(text) && Math.abs(Number(text)) <= limit ? text : null);
+
+  // ---------- the form schema ----------
+  // Both UIs build their tabs and forms from this. desktop/src/payload.rs has the same schema;
+  // tests/payload-kinds.json pins both. Field: key, label, input (line, multiline, password, choice),
+  // placeholder, raw (kept as typed), pair (shares a row with the next), rows, choices [value, label], hint.
+  const field = (key, label, placeholder = "", hint = "", more = {}) =>
+    ({ key, label, input: "line", placeholder, raw: false, pair: false, rows: 0, choices: [], hint, ...more });
+  const multiline = (key, label, placeholder, rows) => field(key, label, placeholder, "", { input: "multiline", raw: true, rows });
+  const paired = f => ({ ...f, pair: true });
+
+  const KINDS = [
+    { id: "text", label: "Text / URL", fields: [multiline("v", "Text or link", "https://example.com", 3)] },
+    { id: "wifi", label: "Wi-Fi", fields: [
+      field("ssid", "Network name", "HomeWiFi"),
+      field("pw", "Password", "", "", { input: "password", raw: true }),
+      field("sec", "Security", "", "", { input: "choice", choices: [["WPA", "WPA"], ["WEP", "WEP"], ["None", "None (open)"]] }),
+    ] },
+    { id: "contact", label: "Contact", fields: [
+      paired(field("name", "Name", "Alex Kim")), field("org", "Company", "Acme"),
+      paired(field("phone", "Phone", "+1 555 0100", "tel")), field("email", "Email", "alex@example.com", "email"),
+      field("url", "Website", "https://example.com", "url"),
+    ] },
+    { id: "email", label: "Email", fields: [
+      field("to", "To", "hello@example.com", "email"), field("subject", "Subject", "Hi"), multiline("body", "Message", "", 2),
+    ] },
+    { id: "sms", label: "SMS", fields: [field("phone", "Phone", "+1 555 0100", "tel"), multiline("msg", "Message", "On my way", 2)] },
+    { id: "location", label: "Location", fields: [
+      paired(field("lat", "Latitude", "52.3731", "decimal")), field("lon", "Longitude", "4.8922", "decimal"),
+      field("name", "Place name (optional)", "Dam Square"),
+    ] },
+    { id: "event", label: "Event", fields: [
+      field("title", "Title", "Team dinner"),
+      paired(field("start", "Starts", "2026-12-24 18:00", "datetime")), field("end", "Ends (optional)", "2026-12-24 21:00", "datetime"),
+      field("place", "Location (optional)", "Café Central"),
+    ] },
+  ];
+
+  /** Bad form input; the message is for the user and matches the desktop app's word for word. */
+  class InvalidInput extends Error {}
+
+  const ERR = {
+    lat: "Latitude must be a number from -90 to 90.",
+    lon: "Longitude must be a number from -180 to 180.",
+    start: "Start: use YYYY-MM-DD or YYYY-MM-DD HH:MM.",
+    end: "End: use YYYY-MM-DD or YYYY-MM-DD HH:MM.",
+    mixed: "Start and end must both have a time, or both be dates only.",
+    order: "The event ends before it starts.",
+  };
+
   // String.trim() plus U+0085 (next line), which Rust counts as whitespace and JS does not.
   // Must match strip() in desktop/src/core.rs; tests/payload-vectors.json checks both.
   const trimField = v => v.replace(/^[\s\u0085]+|[\s\u0085]+$/g, "");
 
-  /** Build the QR text for a form type ('text', 'wifi', 'contact', 'email', 'sms'). */
+  /**
+   * Build the QR text for a form type (a KINDS id). Fields marked raw are kept as typed, the others
+   * trimmed. "" means the form isn't filled in enough yet; bad input throws InvalidInput.
+   */
   function buildPayload(kind, f = {}) {
-    const raw = ["v", "body", "msg", "pw"];
+    const spec = KINDS.find(k => k.id === kind);
+    if (!spec) throw new InvalidInput("Unknown type: " + kind);
+    const unknown = Object.keys(f).filter(k => !spec.fields.some(x => x.key === k)).sort();
+    if (unknown.length) throw new InvalidInput(`Unknown field for ${kind}: ${unknown[0]}`);
     // toWellFormed: a lone surrogate (broken paste) would make encodeURIComponent throw and freeze the preview.
     const wf = s => (s.toWellFormed ? s.toWellFormed() : s);
-    const g = k => wf(raw.includes(k) ? (f[k] || "") : trimField(f[k] || ""));
+    const g = k => {
+      const v = Object.hasOwn(f, k) ? String(f[k]) : "";
+      return wf(spec.fields.find(x => x.key === k).raw ? v : trimField(v));
+    };
     switch (kind) {
       case "text": return g("v");
-      case "wifi": return buildWifi(g("ssid"), g("pw"), g("sec") || "WPA");
+      case "wifi": {
+        const sec = g("sec") || "WPA";
+        if (!["WPA", "WEP", "None"].includes(sec)) throw new InvalidInput("Unknown Wi-Fi security: " + sec);
+        return buildWifi(g("ssid"), g("pw"), sec);
+      }
       case "contact": return buildVcard(g("name"), g("phone"), g("email"), g("org"), g("url"));
       case "email": return buildEmail(g("to"), g("subject"), g("body"));
       case "sms": return buildSms(g("phone"), g("msg"));
+      case "location": {
+        if (!g("lat") || !g("lon")) return "";
+        const lat = coordinate(g("lat"), 90), lon = coordinate(g("lon"), 180);
+        if (lat === null) throw new InvalidInput(ERR.lat);
+        if (lon === null) throw new InvalidInput(ERR.lon);
+        return buildLocation(lat, lon, g("name"));
+      }
+      case "event": {
+        if (!g("start")) return "";
+        const start = parseWhen(g("start"));
+        if (!start) throw new InvalidInput(ERR.start);
+        let end = null;
+        if (g("end")) {
+          end = parseWhen(g("end"));
+          if (!end) throw new InvalidInput(ERR.end);
+          if (end.time !== start.time) throw new InvalidInput(ERR.mixed);
+          if (end.key < start.key) throw new InvalidInput(ERR.order);
+        }
+        return buildEvent(g("title"), start, end, g("place"));
+      }
     }
-    throw new Error("Unknown type: " + kind);
+    throw new Error("KINDS entry without a builder: " + kind);
   }
 
   // ---------- matrix ----------
@@ -258,8 +377,8 @@
   }
 
   root.QRCore = {
-    QUIET_ZONE, LOGO_RATIO, PayloadTooLong,
-    buildWifi, buildVcard, buildEmail, buildSms, buildPayload,
+    QUIET_ZONE, LOGO_RATIO, PayloadTooLong, InvalidInput, KINDS,
+    buildWifi, buildVcard, buildEmail, buildSms, buildLocation, buildEvent, parseWhen, buildPayload,
     makeMatrix, versionOf, contrastRatio, prepareLogo,
     makeCanvas, makePngBlob, makeSvg,
   };

@@ -6,8 +6,10 @@ mod win;
 
 use image::RgbaImage;
 use qrmaker::core::{self, Style};
+use qrmaker::payload::KINDS;
 use qrmaker::updater::{self, Prefs, Release};
-use slint::{ComponentHandle, Rgb8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode};
+use slint::{ComponentHandle, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
+use std::cell::RefCell;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -21,8 +23,49 @@ slint::include_modules!();
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const PREVIEW_PX: u32 = 560; // 2x the on-screen preview, so it stays sharp on high-DPI screens
 const SIZES: [u32; 4] = [256, 512, 1024, 2048];
-const KINDS: [&str; 5] = ["text", "wifi", "contact", "email", "sms"];
-const SECURITY: [&str; 3] = ["WPA", "WEP", "None"];
+/// What was typed in every kind's form: `values[kind][field]`, in schema order (payload::KINDS).
+/// Kept per kind so switching tabs and back keeps the text.
+struct Forms {
+    values: Vec<Vec<String>>,
+}
+
+impl Forms {
+    fn new() -> Self {
+        let values = KINDS
+            .iter()
+            .map(|k| k.fields.iter().map(|f| f.choices.first().map(|c| c.0).unwrap_or("").to_string()).collect())
+            .collect();
+        Forms { values }
+    }
+
+    /// The UI rows for one kind: each field alone, or two side by side when the schema pairs them.
+    fn rows(&self, kind: usize) -> ModelRc<RowUi> {
+        let mut rows = Vec::new();
+        let mut row = Vec::new();
+        for (i, f) in KINDS[kind].fields.iter().enumerate() {
+            let value = &self.values[kind][i];
+            let choices: Vec<SharedString> = f.choices.iter().map(|c| c.1.into()).collect();
+            row.push(FieldUi {
+                index: i as i32,
+                label: f.label.into(),
+                input: f.input.as_str().into(),
+                placeholder: f.placeholder.into(),
+                value: value.as_str().into(),
+                rows: f.rows as i32,
+                choices: ModelRc::new(VecModel::from(choices)),
+                choice_index: f.choices.iter().position(|c| c.0 == value).unwrap_or(0) as i32,
+            });
+            if !f.pair {
+                rows.push(RowUi { fields: ModelRc::new(VecModel::from(std::mem::take(&mut row))) });
+            }
+        }
+        ModelRc::new(VecModel::from(rows))
+    }
+}
+
+fn kind_index(ui: &AppWindow) -> usize {
+    (ui.global::<AppState>().get_kind().max(0) as usize).min(KINDS.len() - 1)
+}
 
 /// What the form holds, read on the UI thread and sent to a worker.
 #[derive(Clone)]
@@ -36,42 +79,15 @@ struct Snapshot {
 }
 
 impl Snapshot {
-    fn read(ui: &AppWindow, has_logo: bool) -> Self {
+    fn read(ui: &AppWindow, forms: &Forms, has_logo: bool) -> Self {
         let s = ui.global::<AppState>();
-        let kind = KINDS[(s.get_kind().clamp(0, 4)) as usize];
-        let mut f = HashMap::new();
-        let mut put = |k: &str, v: SharedString| {
-            f.insert(k.to_string(), v.to_string());
-        };
-        match kind {
-            "text" => put("v", s.get_v()),
-            "wifi" => {
-                put("ssid", s.get_ssid());
-                put("pw", s.get_pw());
-                put("sec", SECURITY[s.get_sec_index().clamp(0, 2) as usize].into());
-            }
-            "contact" => {
-                put("name", s.get_c_name());
-                put("org", s.get_c_org());
-                put("phone", s.get_c_phone());
-                put("email", s.get_c_email());
-                put("url", s.get_c_url());
-            }
-            "email" => {
-                put("to", s.get_e_to());
-                put("subject", s.get_e_subject());
-                put("body", s.get_e_body());
-            }
-            _ => {
-                put("phone", s.get_s_phone());
-                put("msg", s.get_s_msg());
-            }
-        }
+        let k = kind_index(ui);
+        let fields = KINDS[k].fields.iter().zip(&forms.values[k]).map(|(f, v)| (f.key.to_string(), v.clone())).collect();
         // A logo always needs the highest error correction.
         let ec = if has_logo { "H" } else { core::EC_LEVELS[s.get_ec_index().clamp(0, 3) as usize] };
         Snapshot {
-            kind,
-            fields: f,
+            kind: KINDS[k].id,
+            fields,
             fg: color_or(&s.get_fg_hex(), "#111111"),
             bg: color_or(&s.get_bg_hex(), "#ffffff"),
             ec,
@@ -79,8 +95,9 @@ impl Snapshot {
         }
     }
 
-    fn payload(&self) -> String {
-        core::build_payload(self.kind, &self.fields).unwrap_or_default()
+    /// The QR text; "" while the form isn't filled in enough; Err is a message for the user.
+    fn payload(&self) -> Result<String, String> {
+        core::build_payload(self.kind, &self.fields)
     }
 
     fn style<'a>(&'a self, logo: Option<&'a RgbaImage>, size: u32) -> Style<'a> {
@@ -137,22 +154,34 @@ fn run() -> Result<(), slint::PlatformError> {
     }));
     let seq = Arc::new(AtomicU64::new(0));
 
+    // ---------- form (tabs and fields from the schema) ----------
+    let forms = Rc::new(RefCell::new(Forms::new()));
+    {
+        let labels = |r: std::ops::Range<usize>| -> ModelRc<SharedString> {
+            ModelRc::new(VecModel::from(KINDS[r].iter().map(|k| SharedString::from(k.label)).collect::<Vec<_>>()))
+        };
+        let split = KINDS.len().div_ceil(2); // first of two rows gets the extra tab
+        state.set_kinds(labels(0..KINDS.len()));
+        state.set_kinds_row1(labels(0..split));
+        state.set_kinds_row2(labels(split..KINDS.len()));
+        state.set_form(forms.borrow().rows(0));
+    }
+
     // ---------- preview ----------
     let render: Rc<dyn Fn()> = {
-        let (ui_weak, app, seq) = (ui.as_weak(), app.clone(), seq.clone());
+        let (ui_weak, app, seq, forms) = (ui.as_weak(), app.clone(), seq.clone(), forms.clone());
         Rc::new(move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             let logo = app.lock().unwrap().logo.clone();
-            let snap = Snapshot::read(&ui, logo.is_some());
+            let snap = Snapshot::read(&ui, &forms.borrow(), logo.is_some());
             let mine = seq.fetch_add(1, Ordering::SeqCst) + 1;
             let (seq, weak) = (seq.clone(), ui.as_weak());
             std::thread::spawn(move || {
-                let payload = snap.payload();
                 // (pixels, version, chars, warning) or an error text
-                let result: Result<Option<(SharedPixelBuffer<Rgb8Pixel>, usize, usize, bool)>, &str> =
-                    if payload.is_empty() {
-                        Ok(None)
-                    } else {
+                let result: Result<Option<(SharedPixelBuffer<Rgb8Pixel>, usize, usize, bool)>, String> = match snap.payload() {
+                    Err(msg) => Err(msg),
+                    Ok(payload) if payload.is_empty() => Ok(None),
+                    Ok(payload) => {
                         let style = snap.style(logo.as_deref(), PREVIEW_PX);
                         match (core::make_png(&payload, &style), core::make_matrix(&payload, snap.ec)) {
                             (Ok(img), Ok(m)) => {
@@ -165,11 +194,12 @@ fn run() -> Result<(), slint::PlatformError> {
                                 Ok(Some((buf, core::version_of(&m), payload.chars().count(), warn)))
                             }
                             _ if logo.is_some() => {
-                                Err("Too much text for one code with a logo. Shorten it, or remove the logo.")
+                                Err("Too much text for one code with a logo. Shorten it, or remove the logo.".into())
                             }
-                            _ => Err("Too much text for one code. Shorten it, or lower error correction."),
+                            _ => Err("Too much text for one code. Shorten it, or lower error correction.".into()),
                         }
-                    };
+                    }
+                };
                 let _ = weak.upgrade_in_event_loop(move |ui| {
                     if seq.load(Ordering::SeqCst) != mine {
                         return; // a newer render has started
@@ -213,6 +243,36 @@ fn run() -> Result<(), slint::PlatformError> {
     {
         let render = render.clone();
         state.on_render_now(move || render());
+    }
+    {
+        let (ui_weak, render, forms) = (ui.as_weak(), render.clone(), forms.clone());
+        state.on_kind_picked(move |_| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            ui.global::<AppState>().set_form(forms.borrow().rows(kind_index(&ui)));
+            render();
+        });
+    }
+    {
+        let (ui_weak, render, debounce, forms) = (ui.as_weak(), render.clone(), debounce.clone(), forms.clone());
+        state.on_field_edited(move |field, text| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            if let Some(v) = forms.borrow_mut().values[kind_index(&ui)].get_mut(field as usize) {
+                *v = text.to_string();
+            }
+            let render = render.clone();
+            debounce.start(TimerMode::SingleShot, Duration::from_millis(120), move || render());
+        });
+    }
+    {
+        let (ui_weak, render, forms) = (ui.as_weak(), render.clone(), forms.clone());
+        state.on_field_chosen(move |field, choice| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let k = kind_index(&ui);
+            let Some(spec) = KINDS[k].fields.get(field as usize) else { return };
+            let Some((value, _)) = spec.choices.get(choice.max(0) as usize) else { return };
+            forms.borrow_mut().values[k][field as usize] = value.to_string();
+            render();
+        });
     }
 
     // ---------- colors ----------
@@ -304,12 +364,15 @@ fn run() -> Result<(), slint::PlatformError> {
 
     // ---------- export ----------
     let export = {
-        let (ui_weak, app) = (ui.as_weak(), app.clone());
+        let (ui_weak, app, forms) = (ui.as_weak(), app.clone(), forms.clone());
         Rc::new(move |what: &str| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let logo = app.lock().unwrap().logo.clone();
-            let snap = Snapshot::read(&ui, logo.is_some());
-            let payload = snap.payload();
+            let snap = Snapshot::read(&ui, &forms.borrow(), logo.is_some());
+            let payload = match snap.payload() {
+                Ok(p) => p,
+                Err(msg) => return status(&ui, &msg, true),
+            };
             let style = snap.style(logo.as_deref(), snap.size);
             if what == "copy" {
                 if payload.is_empty() {

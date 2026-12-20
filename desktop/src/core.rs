@@ -55,7 +55,7 @@ pub fn build_wifi(ssid: &str, password: &str, security: &str, hidden: bool) -> S
     parts.join(";") + ";;"
 }
 
-fn esc_vcard(value: &str) -> String {
+pub(crate) fn esc_vcard(value: &str) -> String {
     value
         .replace('\\', "\\\\")
         .replace(',', "\\,")
@@ -137,32 +137,15 @@ pub fn build_sms(phone: &str, message: &str) -> String {
 
 /// Trims Unicode whitespace and U+FEFF (a byte-order mark left by some pastes) at both ends.
 /// Must match `trimField` in website/qr.js; tests/payload-vectors.json checks both.
-fn strip(s: &str) -> &str {
+pub(crate) fn strip(s: &str) -> &str {
     s.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
 }
 
-/// Build the QR text for a form type ('text', 'wifi', 'contact', 'email', 'sms').
-/// Free-text fields (v, body, msg, pw) are kept as typed; the others are trimmed.
+/// Build the QR text for a form type (an id from `payload::KINDS`: 'text', 'wifi', 'contact', 'email',
+/// 'sms', 'location', 'event'). Fields marked `raw` in the schema are kept as typed; the others are
+/// trimmed. "" means the form isn't filled in enough yet; Err is a message for the user.
 pub fn build_payload(kind: &str, f: &HashMap<String, String>) -> Result<String, String> {
-    let g = |k: &str| -> String {
-        let v = f.get(k).map(String::as_str).unwrap_or("");
-        if matches!(k, "v" | "body" | "msg" | "pw") {
-            v.to_string()
-        } else {
-            strip(v).to_string()
-        }
-    };
-    Ok(match kind {
-        "text" => build_text(&g("v")),
-        "wifi" => {
-            let sec = g("sec");
-            build_wifi(&g("ssid"), &g("pw"), if sec.is_empty() { "WPA" } else { &sec }, false)
-        }
-        "contact" => build_vcard(&g("name"), &g("phone"), &g("email"), &g("org"), &g("url")),
-        "email" => build_email(&g("to"), &g("subject"), &g("body")),
-        "sms" => build_sms(&g("phone"), &g("msg")),
-        other => return Err(format!("Unknown type: {other}")),
-    })
+    Ok(crate::payload::Payload::from_fields(kind, f)?.map(|p| p.encode()).unwrap_or_default())
 }
 
 // ---------- matrix ----------

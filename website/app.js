@@ -12,6 +12,49 @@ let logo = null;          // prepared logo from QRCore.prepareLogo, or null
 let ecBeforeLogo = "M";
 let timer = null;
 
+// ---------- tabs and forms, built from the schema (QRCore.KINDS) ----------
+// Same markup the page used to hard-code, so style.css applies unchanged. A new payload type
+// added to the schema shows up here with no HTML or JS changes.
+const INPUT_MODES = { tel: "tel", email: "email", url: "url", decimal: "decimal" };
+
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== "" && v != null) e.setAttribute(k, v);
+  e.append(...children);
+  return e;
+}
+
+function fieldLabel(f) {
+  let control;
+  if (f.input === "multiline") {
+    control = el("textarea", { name: f.key, rows: f.rows, placeholder: f.placeholder });
+  } else if (f.input === "choice") {
+    control = el("select", { name: f.key }, ...f.choices.map(([value, label]) => el("option", { value }, label)));
+  } else if (f.input === "password") {
+    control = el("span", { class: "pw" },
+      el("input", { name: f.key, type: "password", autocomplete: "off" }),
+      el("button", { type: "button", class: "ghost sm pwshow" }, "Show"));
+  } else {
+    control = el("input", { name: f.key, placeholder: f.placeholder, inputmode: INPUT_MODES[f.hint] });
+  }
+  return el("label", {}, f.label, control);
+}
+
+function buildForms() {
+  const tabs = $(".tabs"), forms = $(".forms");
+  core.KINDS.forEach((k, i) => {
+    tabs.append(el("button", { class: i ? "tab" : "tab on", "data-t": k.id, role: "tab" }, k.label));
+    const form = el("form", { class: i ? "form" : "form on", "data-t": k.id });
+    for (let j = 0; j < k.fields.length; j++) {
+      const f = k.fields[j];
+      if (f.pair) form.append(el("div", { class: "pair" }, fieldLabel(f), fieldLabel(k.fields[++j])));
+      else form.append(fieldLabel(f));
+    }
+    forms.append(form);
+  });
+}
+buildForms();
+
 // ---------- theme ----------
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
 function setTheme(t) { document.documentElement.dataset.theme = t; }
@@ -35,11 +78,17 @@ const color = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v : d);
 
 /** Validate the state and turn it into QRCore arguments (same rules as the desktop app). */
 function opts(st) {
-  const payload = core.buildPayload(st.kind, st.fields);
+  let payload = "", error = null;
+  try {
+    payload = core.buildPayload(st.kind, st.fields);
+  } catch (e) {
+    if (!(e instanceof core.InvalidInput)) throw e;
+    error = e.message;  // e.g. a date the event can't use; shown instead of a code
+  }
   let ec = EC_LEVELS.includes(st.ec) ? st.ec : "M";
   if (logo) ec = "H";  // a logo always needs the highest error correction
   const size = ALLOWED_SIZES.includes(st.size) ? st.size : 1024;
-  return { payload, o: { fg: color(st.fg, "#111111"), bg: color(st.bg, "#ffffff"), ec, size, logo } };
+  return { payload, error, o: { fg: color(st.fg, "#111111"), bg: color(st.bg, "#ffffff"), ec, size, logo } };
 }
 
 function status(text, isErr = false) {
@@ -54,9 +103,9 @@ const TOO_LONG = "Too much text for one code. Shorten it, or lower error correct
 function schedule() { clearTimeout(timer); timer = setTimeout(render, 120); }
 
 function render() {
-  const { payload, o } = opts(state());
+  const { payload, error, o } = opts(state());
   const img = $("#qr"), info = $("#info"), box = $("#preview");
-  let r = {};
+  let r = error ? { error } : {};
   if (payload) {
     try {
       const { canvas, version } = core.makeCanvas(payload, { ...o, size: PREVIEW_PX });
@@ -110,12 +159,12 @@ $$(".form").forEach(f => {
 ["fg", "bg"].forEach(id => $("#" + id).addEventListener("input", schedule));
 $("#ec").onchange = render;
 
-$("#pwshow").onclick = () => {
-  const pw = $('input[name="pw"]');
+$$(".pwshow").forEach(b => b.onclick = () => {
+  const pw = b.parentElement.querySelector("input");
   const show = pw.type === "password";
   pw.type = show ? "text" : "password";
-  $("#pwshow").textContent = show ? "Hide" : "Show";
-};
+  b.textContent = show ? "Hide" : "Show";
+});
 
 $$(".sz").forEach(b => b.onclick = () => {
   $$(".sz").forEach(x => x.classList.toggle("on", x === b));
@@ -205,7 +254,8 @@ async function saveBlob(blob, name, mime, ext) {
 }
 
 async function save(ext) {
-  const { payload, o } = opts(state());
+  const { payload, error, o } = opts(state());
+  if (error) return status(error, true);
   if (!payload) return status("Nothing to save yet.", true);
   try {
     const blob = ext === "png"
@@ -219,7 +269,8 @@ async function save(ext) {
 }
 
 async function copy() {
-  const { payload, o } = opts(state());
+  const { payload, error, o } = opts(state());
+  if (error) return status(error, true);
   if (!payload) return status("Nothing to copy yet.", true);
   if (!navigator.clipboard || !window.ClipboardItem) {
     return status("This browser can't copy images. Use PNG.", true);

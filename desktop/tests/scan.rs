@@ -41,6 +41,8 @@ fn payloads() -> Vec<(String, String)> {
         ("contact", "contact", fields(&[("name", "Alex, Kim"), ("org", "Acme; Inc"), ("phone", "+1 555 0100"), ("email", "alex@example.com"), ("url", "https://example.com")])),
         ("email", "email", fields(&[("to", "hello@example.com"), ("subject", "Hi there!"), ("body", "Line 1\nLine 2 é")])),
         ("sms", "sms", fields(&[("phone", "+15550100"), ("msg", "On my way")])),
+        ("location", "location", fields(&[("lat", "-33.8568"), ("lon", "151.2153"), ("name", "Opera House")])),
+        ("event", "event", fields(&[("title", "Team dinner"), ("start", "2026-12-24 18:00"), ("end", "2026-12-24 21:00"), ("place", "Café Central")])),
     ];
     cases
         .into_iter()

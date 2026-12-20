@@ -28,13 +28,27 @@ const readJson = p => JSON.parse(fs.readFileSync(path.join(repo, p), "utf8"));
 function checkPayloads(file) {
   for (const c of readJson(file).payloads) {
     test(`${file}: ${c.note || c.kind + " " + JSON.stringify(c.fields)}`, () => {
-      assert.equal(QR.buildPayload(c.kind, c.fields), c.payload);
+      if (c.error !== undefined) {
+        assert.throws(() => QR.buildPayload(c.kind, c.fields),
+                      e => e instanceof QR.InvalidInput && e.message === c.error);
+      } else {
+        assert.equal(QR.buildPayload(c.kind, c.fields), c.payload);
+      }
     });
   }
 }
 
 checkPayloads("tests/payload-vectors.json");
 checkPayloads("desktop/tests/golden.json");
+
+// The form schema must match the desktop app's (both are compared with this file).
+test("schema matches tests/payload-kinds.json", () => {
+  // Round-trip through JSON: the sandbox's arrays come from another realm.
+  const got = JSON.parse(JSON.stringify(QR.KINDS));
+  const want = readJson("tests/payload-kinds.json").kinds;
+  assert.equal(got.length, want.length, "number of kinds");
+  want.forEach((w, i) => assert.deepEqual(got[i], w, `kind ${w.id}`));
+});
 
 // Only the website can receive half an emoji (a lone surrogate from a broken paste):
 // Rust strings cannot hold one. It must become U+FFFD instead of throwing.

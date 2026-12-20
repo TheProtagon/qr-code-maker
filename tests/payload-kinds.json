@@ -1,0 +1,61 @@
+{
+ "about": "The form schema both apps build their tabs and forms from: desktop/src/payload.rs (KINDS) and website/qr.js (QRCore.KINDS). Each app's tests compare its schema with this file, so the two can't drift. Field keys: key, label, input (line, multiline, password, choice), placeholder, raw (kept as typed, not trimmed), pair (shares a row with the next field), rows (multiline height), choices ([value, label], first is the default), hint (keyboard: email, tel, url, decimal, datetime).",
+ "kinds": [
+  {
+   "id": "text", "label": "Text / URL",
+   "fields": [
+    { "key": "v", "label": "Text or link", "input": "multiline", "placeholder": "https://example.com", "raw": true, "pair": false, "rows": 3, "choices": [], "hint": "" }
+   ]
+  },
+  {
+   "id": "wifi", "label": "Wi-Fi",
+   "fields": [
+    { "key": "ssid", "label": "Network name", "input": "line", "placeholder": "HomeWiFi", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "" },
+    { "key": "pw", "label": "Password", "input": "password", "placeholder": "", "raw": true, "pair": false, "rows": 0, "choices": [], "hint": "" },
+    { "key": "sec", "label": "Security", "input": "choice", "placeholder": "", "raw": false, "pair": false, "rows": 0, "choices": [["WPA", "WPA"], ["WEP", "WEP"], ["None", "None (open)"]], "hint": "" }
+   ]
+  },
+  {
+   "id": "contact", "label": "Contact",
+   "fields": [
+    { "key": "name", "label": "Name", "input": "line", "placeholder": "Alex Kim", "raw": false, "pair": true, "rows": 0, "choices": [], "hint": "" },
+    { "key": "org", "label": "Company", "input": "line", "placeholder": "Acme", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "" },
+    { "key": "phone", "label": "Phone", "input": "line", "placeholder": "+1 555 0100", "raw": false, "pair": true, "rows": 0, "choices": [], "hint": "tel" },
+    { "key": "email", "label": "Email", "input": "line", "placeholder": "alex@example.com", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "email" },
+    { "key": "url", "label": "Website", "input": "line", "placeholder": "https://example.com", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "url" }
+   ]
+  },
+  {
+   "id": "email", "label": "Email",
+   "fields": [
+    { "key": "to", "label": "To", "input": "line", "placeholder": "hello@example.com", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "email" },
+    { "key": "subject", "label": "Subject", "input": "line", "placeholder": "Hi", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "" },
+    { "key": "body", "label": "Message", "input": "multiline", "placeholder": "", "raw": true, "pair": false, "rows": 2, "choices": [], "hint": "" }
+   ]
+  },
+  {
+   "id": "sms", "label": "SMS",
+   "fields": [
+    { "key": "phone", "label": "Phone", "input": "line", "placeholder": "+1 555 0100", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "tel" },
+    { "key": "msg", "label": "Message", "input": "multiline", "placeholder": "On my way", "raw": true, "pair": false, "rows": 2, "choices": [], "hint": "" }
+   ]
+  },
+  {
+   "id": "location", "label": "Location",
+   "fields": [
+    { "key": "lat", "label": "Latitude", "input": "line", "placeholder": "52.3731", "raw": false, "pair": true, "rows": 0, "choices": [], "hint": "decimal" },
+    { "key": "lon", "label": "Longitude", "input": "line", "placeholder": "4.8922", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "decimal" },
+    { "key": "name", "label": "Place name (optional)", "input": "line", "placeholder": "Dam Square", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "" }
+   ]
+  },
+  {
+   "id": "event", "label": "Event",
+   "fields": [
+    { "key": "title", "label": "Title", "input": "line", "placeholder": "Team dinner", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "" },
+    { "key": "start", "label": "Starts", "input": "line", "placeholder": "2026-12-24 18:00", "raw": false, "pair": true, "rows": 0, "choices": [], "hint": "datetime" },
+    { "key": "end", "label": "Ends (optional)", "input": "line", "placeholder": "2026-12-24 21:00", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "datetime" },
+    { "key": "place", "label": "Location (optional)", "input": "line", "placeholder": "Café Central", "raw": false, "pair": false, "rows": 0, "choices": [], "hint": "" }
+   ]
+  }
+ ]
+}

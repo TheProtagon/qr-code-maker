@@ -19,9 +19,13 @@ fn check_payloads(cases: &Value) {
             .iter()
             .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
             .collect();
-        let got = core::build_payload(kind, &fields).unwrap();
+        let got = core::build_payload(kind, &fields);
         let note = case["note"].as_str().unwrap_or("");
-        assert_eq!(got, case["payload"].as_str().unwrap(), "{note}: kind {kind}, fields {fields:?}");
+        let want = match case["error"].as_str() {
+            Some(e) => Err(e.to_string()),
+            None => Ok(case["payload"].as_str().unwrap().to_string()),
+        };
+        assert_eq!(got, want, "{note}: kind {kind}, fields {fields:?}");
     }
 }
 

@@ -17,6 +17,7 @@ Measured on the development PC, 2026-12-20.
 | Path | What it is |
 |---|---|
 | `src/core.rs` | All QR logic, a port of `legacy/python-app/qr_core.py`: payloads, PNG/SVG, logo trim, contrast. |
+| `src/payload.rs` | The payload types as data (`KINDS`: tabs, fields, how each is edited; the UI builds its forms from it) and as types (`Payload`, with validation). Adding a type: see the comment at the top. |
 | `src/updater.rs` | GitHub Releases update check and verified installer download, a port of `legacy/python-app/updater.py`. |
 | `src/main.rs` | Window setup and everything the buttons do. `APP_VERSION` comes from `Cargo.toml`. |
 | `src/win.rs` | Windows helpers: clipboard, theme, squircle corners, frame guard, color dialog. |
