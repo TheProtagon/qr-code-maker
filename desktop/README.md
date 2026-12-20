@@ -1,4 +1,4 @@
-# QR code maker: desktop app (2.0.0)
+# QR code maker: desktop app (2.0.1)
 
 The desktop app, written in Rust with a native [Slint](https://slint.dev) window. Since 2.0.0 it replaces the
 Python + pywebview app (now in `../legacy/python-app`). Same features, same look, same installer identity.

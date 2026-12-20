@@ -2,7 +2,7 @@
 ; Installs one self-contained exe: no Python, no WebView2, no runtime DLLs.
 
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "2.0.1"
 #endif
 #define AppName "QR code maker"
 #define AppExe "QR code maker.exe"

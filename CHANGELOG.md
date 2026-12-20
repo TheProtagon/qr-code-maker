@@ -6,9 +6,10 @@ service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbe
 Folder names changed on 2026-12-20 (after 2.0.0): `Rust rewrite/` is now `desktop/`, `Local/` is now
 `legacy/python-app/`, and the Thai guides are in `docs/`. Entries below use the names of their time.
 
-## Unreleased
+## 2.0.1 - 2026-12-20
 
-Desktop (next release):
+Security release. The first version that checks update signatures; 2.0.0 updates to it the usual way.
+
 - Updates are now signed. The app installs an update only if its `.sig` file verifies against the
   release key built into the app (Ed25519), covering the file, its SHA-256, its name and its version.
   Before, the checksum came from the same GitHub reply as the download, so anyone who took over the
@@ -24,7 +25,8 @@ Desktop (next release):
 - vCard: line breaks pasted into phone, email or website no longer start extra card fields; `\r\n`
   in name and company is escaped like `\n`.
 
-Website (next deploy):
+## Unreleased (website, next deploy)
+
 - Security headers via `_headers` (Content-Security-Policy allowing only the site's own files,
   nosniff, no referrer, no framing). `deploy.ps1` uploads it.
 - Same vCard line-break fix as the desktop app.
