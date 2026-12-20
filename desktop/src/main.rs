@@ -452,9 +452,9 @@ fn run() -> Result<(), slint::PlatformError> {
             let s = ui.global::<AppState>();
             s.set_update_busy(true);
             s.set_update_msg("Downloading the update… the app will restart by itself.".into());
-            let weak = ui.as_weak();
+            let (weak, version) = (ui.as_weak(), found.text.clone());
             std::thread::spawn(move || {
-                let result = updater::download_and_run(&installer);
+                let result = updater::download_and_run(&installer, &version);
                 let _ = weak.upgrade_in_event_loop(move |ui| match result {
                     // The installer reopens the app when it's done.
                     Ok(()) => {

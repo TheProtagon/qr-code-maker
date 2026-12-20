@@ -79,7 +79,9 @@ Build tools on this PC: Rust (stable, MSVC) with VS 2022 Build Tools, and Inno S
    ```
 
 3. Output goes to `desktop/dist/installer/`.
-4. Commit, tag `vX.Y.Z`, push, then `gh release create vX.Y.Z desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe desktop/dist/installer/QRCodeMaker-X.Y.Z-portable.zip docs/install-guide.png docs/update-guide.png`. Installed copies offer the update on next launch.
+4. Commit, tag `vX.Y.Z`, push, then `gh release create vX.Y.Z desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe desktop/dist/installer/QRCodeMaker-Setup-X.Y.Z.exe.sig desktop/dist/installer/QRCodeMaker-X.Y.Z-portable.zip docs/install-guide.png docs/update-guide.png`. Installed copies offer the update on next launch. **The `.sig` must be attached:** from the first release after 2.0.0, installed copies only install an update whose signature verifies against the release key built into the app (`RELEASE_PUBLIC_KEY` in `desktop/src/updater.rs`); without it they show a Download button instead.
+
+   **Release signing key:** `%USERPROFILE%\.qr-code-maker\release-signing.key` on the build PC, made with `cargo run --release --example release_key -- new` (see `desktop/examples/release_key.rs`). `build.ps1` signs and verifies with it. Keep an offline backup; never commit or upload it. If it is lost, installed copies can no longer update themselves; if it leaks, make a new key, ship its public key in a release, and tell people to update by hand.
 5. Publish the site so its download button gets the new installer: `powershell -ExecutionPolicy Bypass -File website\deploy.ps1`.
 
 ## Notes (legacy Python build)

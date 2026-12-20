@@ -6,6 +6,29 @@ service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbe
 Folder names changed on 2026-12-20 (after 2.0.0): `Rust rewrite/` is now `desktop/`, `Local/` is now
 `legacy/python-app/`, and the Thai guides are in `docs/`. Entries below use the names of their time.
 
+## Unreleased
+
+Desktop (next release):
+- Updates are now signed. The app installs an update only if its `.sig` file verifies against the
+  release key built into the app (Ed25519), covering the file, its SHA-256, its name and its version.
+  Before, the checksum came from the same GitHub reply as the download, so anyone who took over the
+  GitHub account or a release could ship their own installer. An old installer can't be relabelled
+  as a newer version either.
+- The installer download address must be exactly this repo's release file for the tagged version (no
+  `..`, `%2e`, backslashes or queries); redirects to plain http are refused; downloads are size-capped.
+- The downloaded installer is hashed from disk through a handle that stops other programs from
+  changing or replacing it before it starts, in a new empty temp folder.
+- The release page link from GitHub is only opened if it is this repo's release page (it goes to the
+  Windows shell, so a crafted `file:` or program path could otherwise run something).
+- Logo images are capped at 12000 px and 256 MB while decoding.
+- vCard: line breaks pasted into phone, email or website no longer start extra card fields; `\r\n`
+  in name and company is escaped like `\n`.
+
+Website (next deploy):
+- Security headers via `_headers` (Content-Security-Policy allowing only the site's own files,
+  nosniff, no referrer, no framing). `deploy.ps1` uploads it.
+- Same vCard line-break fix as the desktop app.
+
 ## web 1.0.8 - 2026-12-20
 
 - Phone-width fix: the top bar's links move under the title instead of squeezing "QR code maker" and

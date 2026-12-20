@@ -6,7 +6,7 @@ $site = $PSScriptRoot
 $out = Join-Path ([IO.Path]::GetTempPath()) "qrcodemaker-pages"
 if (Test-Path $out) { Remove-Item -Recurse -Force -LiteralPath $out }
 New-Item -ItemType Directory -Force (Join-Path $out "vendor") | Out-Null
-foreach ($f in "index.html", "style.css", "app.js", "qr.js", "sw.js", "icon.svg", "vendor\qrcode.js") {
+foreach ($f in "index.html", "style.css", "app.js", "qr.js", "sw.js", "icon.svg", "_headers", "vendor\qrcode.js") {
     Copy-Item -LiteralPath (Join-Path $site $f) -Destination (Join-Path $out $f)
 }
 # The installer the site's button downloads: newest Setup .exe in desktop\dist\installer (2.0.0 and later),
