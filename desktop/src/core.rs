@@ -135,9 +135,10 @@ pub fn build_sms(phone: &str, message: &str) -> String {
     format!("SMSTO:{phone}:{message}")
 }
 
-/// Python's str.strip(): trims Unicode whitespace at both ends.
+/// Trims Unicode whitespace and U+FEFF (a byte-order mark left by some pastes) at both ends.
+/// Must match `trimField` in website/qr.js; tests/payload-vectors.json checks both.
 fn strip(s: &str) -> &str {
-    s.trim()
+    s.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
 }
 
 /// Build the QR text for a form type ('text', 'wifi', 'contact', 'email', 'sms').

@@ -10,9 +10,8 @@ fn golden() -> Value {
     serde_json::from_str(include_str!("golden.json")).unwrap()
 }
 
-#[test]
-fn payloads_match_python() {
-    for case in golden()["payloads"].as_array().unwrap() {
+fn check_payloads(cases: &Value) {
+    for case in cases["payloads"].as_array().unwrap() {
         let kind = case["kind"].as_str().unwrap();
         let fields: HashMap<String, String> = case["fields"]
             .as_object()
@@ -21,8 +20,20 @@ fn payloads_match_python() {
             .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
             .collect();
         let got = core::build_payload(kind, &fields).unwrap();
-        assert_eq!(got, case["payload"].as_str().unwrap(), "kind {kind}, fields {fields:?}");
+        let note = case["note"].as_str().unwrap_or("");
+        assert_eq!(got, case["payload"].as_str().unwrap(), "{note}: kind {kind}, fields {fields:?}");
     }
+}
+
+#[test]
+fn payloads_match_python() {
+    check_payloads(&golden());
+}
+
+/// The same cases run in website/tests/payloads.test.js, so the two apps cannot drift apart.
+#[test]
+fn payloads_match_shared_vectors() {
+    check_payloads(&serde_json::from_str(include_str!("../../tests/payload-vectors.json")).unwrap());
 }
 
 #[test]

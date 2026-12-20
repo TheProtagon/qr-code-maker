@@ -1,0 +1,101 @@
+{
+ "about": "Shared payload test cases. The desktop app (desktop/tests/core.rs) and the website (website/tests/payloads.test.js) must both turn each 'fields' into exactly 'payload'. Trimmed fields drop Unicode whitespace plus U+FEFF (byte-order mark) at both ends; v, pw, body and msg are kept as typed.",
+ "payloads": [
+  {
+   "note": "Wi-Fi special characters are escaped",
+   "kind": "wifi",
+   "fields": { "ssid": "Home;Net", "pw": "p:a\\ss,\"x\"", "sec": "WPA" },
+   "payload": "WIFI:T:WPA;S:Home\\;Net;P:p\\:a\\\\ss\\,\\\"x\\\";;"
+  },
+  {
+   "note": "a pasted byte-order mark before the SSID is dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\uFEFFHome", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Home;P:x;;"
+  },
+  {
+   "note": "a byte-order mark after the SSID is dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "Home \uFEFF", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Home;P:x;;"
+  },
+  {
+   "note": "no-break spaces around the SSID are dropped",
+   "kind": "wifi",
+   "fields": { "ssid": "\u00A0Cafe\u00A0", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:Cafe;P:x;;"
+  },
+  {
+   "note": "a zero-width space is not whitespace, so it stays",
+   "kind": "wifi",
+   "fields": { "ssid": "\u200BCafe", "pw": "x" },
+   "payload": "WIFI:T:WPA;S:\u200BCafe;P:x;;"
+  },
+  {
+   "note": "the password is kept exactly as typed, spaces and byte-order mark included",
+   "kind": "wifi",
+   "fields": { "ssid": "Home", "pw": " x\uFEFF" },
+   "payload": "WIFI:T:WPA;S:Home;P: x\uFEFF;;"
+  },
+  {
+   "note": "an open network leaves out the password",
+   "kind": "wifi",
+   "fields": { "ssid": "Open", "pw": "ignored", "sec": "None" },
+   "payload": "WIFI:T:nopass;S:Open;;"
+  },
+  {
+   "note": "vCard escaping; line breaks in the phone number are removed",
+   "kind": "contact",
+   "fields": { "name": "Doe, Jane; Dr.\r\nX", "phone": "+1 555\n0100", "org": "A\\B" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Doe\\, Jane\\; Dr.\\nX\nN:Doe\\, Jane\\; Dr.\\nX;;;;\nORG:A\\\\B\nTEL:+1 5550100\nEND:VCARD"
+  },
+  {
+   "note": "ideographic spaces around a name are dropped",
+   "kind": "contact",
+   "fields": { "name": "\u3000Taro\u3000" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Taro\nN:Taro;;;;\nEND:VCARD"
+  },
+  {
+   "note": "U+0085 (next line) around a name is dropped",
+   "kind": "contact",
+   "fields": { "name": "\u0085Name\u0085" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Name\nN:Name;;;;\nEND:VCARD"
+  },
+  {
+   "note": "mixed byte-order marks, next-line characters and spaces are all dropped",
+   "kind": "contact",
+   "fields": { "name": "\uFEFF\u0085 Name \u0085\uFEFF" },
+   "payload": "BEGIN:VCARD\nVERSION:3.0\nFN:Name\nN:Name;;;;\nEND:VCARD"
+  },
+  {
+   "note": "email subject and body are percent-encoded like Python's urllib.parse.quote",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": "Hi! (it's *me*) ~/x", "body": "line1\nl\u00E9ne 2 & ?=#" },
+   "payload": "mailto:a@b.c?subject=Hi%21%20%28it%27s%20%2Ame%2A%29%20~/x&body=line1%0Al%C3%A9ne%202%20%26%20%3F%3D%23"
+  },
+  {
+   "note": "emoji are encoded as UTF-8",
+   "kind": "email",
+   "fields": { "to": "a@b.c", "subject": "emoji \uD83D\uDE00" },
+   "payload": "mailto:a@b.c?subject=emoji%20%F0%9F%98%80"
+  },
+  {
+   "note": "the SMS phone is trimmed, the message is not",
+   "kind": "sms",
+   "fields": { "phone": " 555 ", "msg": " keep spaces " },
+   "payload": "SMSTO:555: keep spaces "
+  },
+  {
+   "note": "plain text is kept exactly as typed",
+   "kind": "text",
+   "fields": { "v": "  raw  \n" },
+   "payload": "  raw  \n"
+  },
+  {
+   "note": "plain text keeps U+0085 too",
+   "kind": "text",
+   "fields": { "v": "\u0085next-line" },
+   "payload": "\u0085next-line"
+  }
+ ]
+}

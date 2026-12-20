@@ -22,6 +22,12 @@ everything runs in the visitor's browser and nothing is uploaded.
   To publish a change: `powershell -ExecutionPolicy Bypass -File website\deploy.ps1`
   (sign in once with `npx wrangler@4 login`). The script uploads only the site's files, not this README.
 
+## Tests
+
+From the repo root: `node --test website/tests/`. It runs `qr.js` against the same payload cases as the
+desktop app (`tests/payload-vectors.json` and `desktop/tests/golden.json`), so the two can't drift apart.
+When you change how a payload is built, add a case there and run both this and `cargo test` in `desktop/`.
+
 When you change any file, bump `CACHE` in `sw.js` (e.g. `qr-maker-web-1.0.1`) so returning visitors get the new copy. Don't list `index.html` there: Cloudflare redirects it to `/`.
 The Pages project is `qrcodemaker-lab`; `deploy.ps1` doesn't need a `wrangler.jsonc`.
 

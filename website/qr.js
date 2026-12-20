@@ -55,12 +55,16 @@
     return phone ? `SMSTO:${phone}:${message}` : "";
   }
 
+  // String.trim() plus U+0085 (next line), which Rust counts as whitespace and JS does not.
+  // Must match strip() in desktop/src/core.rs; tests/payload-vectors.json checks both.
+  const trimField = v => v.replace(/^[\s\u0085]+|[\s\u0085]+$/g, "");
+
   /** Build the QR text for a form type ('text', 'wifi', 'contact', 'email', 'sms'). */
   function buildPayload(kind, f = {}) {
     const raw = ["v", "body", "msg", "pw"];
     // toWellFormed: a lone surrogate (broken paste) would make encodeURIComponent throw and freeze the preview.
     const wf = s => (s.toWellFormed ? s.toWellFormed() : s);
-    const g = k => wf(raw.includes(k) ? (f[k] || "") : (f[k] || "").trim());
+    const g = k => wf(raw.includes(k) ? (f[k] || "") : trimField(f[k] || ""));
     switch (kind) {
       case "text": return g("v");
       case "wifi": return buildWifi(g("ssid"), g("pw"), g("sec") || "WPA");

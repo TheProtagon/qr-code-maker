@@ -21,7 +21,7 @@ Measured on the development PC, 2026-12-20.
 | `src/main.rs` | Window setup and everything the buttons do. `APP_VERSION` comes from `Cargo.toml`. |
 | `src/win.rs` | Windows helpers: clipboard, theme, squircle corners, frame guard, color dialog. |
 | `ui/app.slint` | The whole interface (light/dark, stacks below 620 px). |
-| `tests/` | `cargo test`: payloads compared with the Python app (`golden.json`), rendering, updater. |
+| `tests/` | `cargo test`: payloads compared with the Python app (`golden.json`) and with the shared cases in `../tests/payload-vectors.json` (the website runs the same ones), rendering, updater. |
 | `examples/render_samples.rs` | Writes sample PNG/SVG files for a decode check with a phone or OpenCV. |
 | `packaging/` | `build.ps1` (one-command build), `installer.iss` (Inno Setup), icons. |
 
