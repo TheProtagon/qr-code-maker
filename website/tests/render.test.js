@@ -1,5 +1,5 @@
 // Rendering tests for the website: the module matrix, SVG output, the canvas drawing (with a software
-// FakeCanvas, see helpers.js) and logo preparation. Run from the repo root:  node --test website/tests/
+// FakeCanvas, see helpers.js) and logo preparation. Run from the repo root:  node --test "website/tests/*.test.js"
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");

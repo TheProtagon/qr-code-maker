@@ -27,7 +27,7 @@ jobs:
           node-version: 24
 
       - name: Website tests
-        run: node --test website/tests/
+        run: node --test "website/tests/*.test.js"
 
       - name: Desktop tests
         working-directory: desktop

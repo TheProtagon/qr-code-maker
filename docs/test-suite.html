@@ -2658,7 +2658,7 @@ document.getElementById("desk").innerHTML = bars(DESK);
 document.getElementById("web").innerHTML = bars(WEB);
 
 const CMDS = [
-  ["Website tests, from the repo root", "node --test website/tests/"],
+  ["Website tests, from the repo root", "node --test \"website/tests/*.test.js\""],
   ["Desktop tests, in desktop/", "cargo test"],
   ["One desktop file", "cargo test --test scan"],
 ];

@@ -24,7 +24,7 @@ everything runs in the visitor's browser and nothing is uploaded.
 
 ## Tests
 
-From the repo root: `node --test website/tests/` (no npm packages needed). It loads `qr.js` in a
+From the repo root: `node --test "website/tests/*.test.js"` (no npm packages needed). It loads `qr.js` in a
 `vm` sandbox, like `index.html` does:
 
 - `payloads.test.js` runs the same payload cases as the desktop app (`tests/payload-vectors.json` and

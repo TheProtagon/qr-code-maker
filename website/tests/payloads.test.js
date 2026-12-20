@@ -1,4 +1,4 @@
-// Payload tests for the website. Run from the repo root:  node --test website/tests/
+// Payload tests for the website. Run from the repo root:  node --test "website/tests/*.test.js"
 // Uses the same cases as the desktop app (tests/payload-vectors.json and desktop/tests/golden.json),
 // so the two apps cannot drift apart. Not part of the deployed site (deploy.ps1 copies a fixed file list).
 "use strict";
