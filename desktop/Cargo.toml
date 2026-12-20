@@ -10,6 +10,11 @@ publish = false
 name = "qr-code-maker"
 path = "src/main.rs"
 
+# Command-line tool: single codes and CSV batches (see src/bin/qr-cli.rs).
+[[bin]]
+name = "qr-cli"
+path = "src/bin/qr-cli.rs"
+
 [lib]
 name = "qrmaker"
 path = "src/lib.rs"

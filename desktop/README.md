@@ -23,6 +23,7 @@ Measured on the development PC, 2026-12-20.
 | `src/win.rs` | Windows helpers: clipboard, theme, squircle corners, frame guard, color dialog. |
 | `ui/app.slint` | The whole interface (light/dark, stacks below 620 px). |
 | `tests/` | `cargo test`: payloads compared with the Python app (`golden.json`) and with the shared cases in `../tests/payload-vectors.json` (the website runs the same ones), rendering, updater. |
+| `src/bin/qr-cli.rs`, `src/batch.rs` | The command-line tool (see below) and its CSV and file-name helpers. |
 | `examples/render_samples.rs` | Writes sample PNG/SVG files for a decode check with a phone or OpenCV. |
 | `packaging/` | `build.ps1` (one-command build), `installer.iss` (Inno Setup), icons. |
 
@@ -35,6 +36,23 @@ cargo run
 ```powershell
 cargo test
 ```
+
+## Command-line tool
+
+`src/bin/qr-cli.rs` makes codes without the window, one at a time or one per row of a CSV file. It uses the
+same payload types as the app (`qr-cli kinds` lists them). Not part of the installer yet.
+
+```powershell
+cargo run --bin qr-cli -- wifi --ssid Home --pw secret --out wifi.png
+```
+
+```powershell
+cargo run --bin qr-cli -- batch codes.csv --out-dir codes --format svg
+```
+
+The CSV's first row names the columns: one per field, plus optional `kind` and `file`. Every row is checked
+before anything is written, file names can't leave the output folder, and existing files are kept unless
+you pass `--force`. `qr-cli help` has the rest.
 
 ## Build the installer
 
