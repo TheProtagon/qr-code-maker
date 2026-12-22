@@ -19,6 +19,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }   /* opening "What's new" must not shift the card sideways */
 [hidden] { display: none !important; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
@@ -126,7 +127,7 @@ input[type=color] {
 
 /* "Rust" note: one line under the card's lower right, draggable (app.js; `translate` moves it). */
 .promo {
-  position: absolute; right: 10px; bottom: 40px;
+  position: absolute; right: 10px; bottom: 40px; z-index: 1;   /* stays above "What's new" when dragged over it */
   padding: 7px 12px; border-radius: 6px; font-size: var(--fs-sm); text-decoration: none;
   background: var(--teal); color: #f7e9d5;
   cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
@@ -135,10 +136,39 @@ input[type=color] {
 .promo:hover { text-decoration: underline; text-decoration-color: var(--yellow); }
 .promo.dragging { cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 
+/* "What's new": a bar under the card that opens the version list. */
+.changes {
+  width: calc(100% - 20px); max-width: 760px; margin: 0 auto 40px;   /* same width as the card */
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.changes summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; position: relative;
+  padding: 12px 46px 12px 16px; border-radius: 10px; cursor: pointer; list-style: none;
+}
+.changes summary::-webkit-details-marker { display: none; }
+.changes summary:hover { background: var(--hover); }
+.changes summary .ico { position: absolute; right: 16px; top: calc(50% - 9px); }
+.changes[open] summary .ico { rotate: 180deg; }
+.chtitle { font: 700 var(--fs-md)/1.4 var(--display); margin-right: auto; }
+.chnow, .ch time { font-size: var(--fs-sm); color: var(--muted); }
+.changes ol { list-style: none; margin: 0; padding: 0 16px; }
+.ch { padding: 12px 0; border-top: 1px solid var(--border); }
+.ch h2 {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0;
+  font: 700 var(--fs-md)/1.4 var(--display);
+}
+.ch time { margin-left: auto; font-weight: 400; }
+.chapp { padding: 2px 8px; border-radius: 4px; font-size: var(--fs-xs); border: 1px solid var(--border-strong); }
+.ch[data-app="desktop"] .chapp { background: var(--teal); border-color: var(--teal); color: var(--yellow); }
+.ch ul { list-style: disc; margin: 6px 0 0; padding-left: 20px; }
+.changes p { margin: 0; padding: 12px 16px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.changes a { color: inherit; }
+
 @media (max-width: 620px) {
   .app { padding: 10px 10px 30px; }
   .promo { position: relative; right: auto; bottom: auto; align-self: center; margin-top: 14px; }
   .cols { grid-template-columns: 1fr; }
   .left { border-right: 0; border-bottom: 1px solid var(--border); }
   .dl { padding: 0 8px; }
+  .changes { margin-bottom: 20px; }
 }

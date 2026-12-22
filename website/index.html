@@ -80,6 +80,137 @@
   <footer class="status" id="status" role="status">Made in your browser. Nothing is uploaded.</footer>
   <a class="promo" href="QRCodeMaker-Setup.exe" download draggable="false" title="Windows installer, about 7 MB. Drag to move."><b>New:</b> desktop app, rebuilt in Rust &rarr;</a>
 </div>
+<!-- Short, plain-language version of CHANGELOG.md, newest first. Outside .app so opening it doesn't
+     move the desktop app note. tests/changelog.test.js checks that no version is missing. -->
+<details class="changes" id="changelog">
+  <summary>
+    <span class="chtitle">What's new</span>
+    <span class="chnow">Website 1.2.0 · Windows app 2.1.0</span>
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+  </summary>
+  <ol>
+    <li class="ch" data-app="web" data-versions="1.2.0">
+      <h2><span class="chapp">Website</span> 1.2.0 <time datetime="2026-12-22">22 Dec 2026</time></h2>
+      <ul>
+        <li>This list: see what changed in each version without leaving the page.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="2.1.0">
+      <h2><span class="chapp">Windows app</span> 2.1.0 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>Two new code types: Location (a map pin) and Event (a calendar entry).</li>
+        <li>Fixed Japanese text that could scan as the wrong characters.</li>
+        <li>Fixed Wi-Fi names pasted with an invisible character, which phones couldn't find.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.1.0">
+      <h2><span class="chapp">Website</span> 1.1.0 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>Location and Event codes, the same as in the Windows app.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="2.0.1">
+      <h2><span class="chapp">Windows app</span> 2.0.1 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>Safer updates: the app only installs updates signed by the developer.</li>
+        <li>Fixed contact cards when a phone, email or website was pasted with line breaks.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.9">
+      <h2><span class="chapp">Website</span> 1.0.9 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>Tighter browser security: the page can only load its own files.</li>
+        <li>The same contact card fix as the Windows app.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.8">
+      <h2><span class="chapp">Website</span> 1.0.8 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>Fixed the top bar and the desktop app note on phones.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.7">
+      <h2><span class="chapp">Website</span> 1.0.7 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>New look, in light and dark.</li>
+        <li>Switching between code types is smoother.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.6">
+      <h2><span class="chapp">Website</span> 1.0.6 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>The download button gives you the new, smaller Windows app (2.0.0).</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="2.0.0">
+      <h2><span class="chapp">Windows app</span> 2.0.0 <time datetime="2026-12-20">20 Dec 2026</time></h2>
+      <ul>
+        <li>Rebuilt from scratch in Rust: opens in about 0.3 seconds instead of 3.7, and uses far less memory.</li>
+        <li>The installer is 7 MB instead of 20 MB, and needs nothing else installed.</li>
+        <li>Type a color code directly, and double-click the title bar to maximize.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.5">
+      <h2><span class="chapp">Website</span> 1.0.5 <time datetime="2026-12-19">19 Dec 2026</time></h2>
+      <ul>
+        <li>The Windows app downloads straight from this site.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="1.0.8">
+      <h2><span class="chapp">Windows app</span> 1.0.8 <time datetime="2026-12-19">19 Dec 2026</time></h2>
+      <ul>
+        <li>Logos are the same size in the preview, PNG and SVG.</li>
+        <li>Phone photos used as a logo are no longer sideways.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.4">
+      <h2><span class="chapp">Website</span> 1.0.4 <time datetime="2026-12-19">19 Dec 2026</time></h2>
+      <ul>
+        <li>Long numbers and capital-letter text now fit in a code.</li>
+        <li>Fixed the preview freezing after pasting a broken emoji.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="1.0.4 1.0.5 1.0.6 1.0.7">
+      <h2><span class="chapp">Windows app</span> 1.0.4–1.0.7 <time datetime="2026-12-18">18 Dec 2026</time></h2>
+      <ul>
+        <li>Rounded window with its own minimize and close buttons.</li>
+        <li>Fixed an error message when closing the app.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.3">
+      <h2><span class="chapp">Website</span> 1.0.3 <time datetime="2026-12-18">18 Dec 2026</time></h2>
+      <ul>
+        <li>Added a link to the Windows app.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="1.0.2 1.0.3">
+      <h2><span class="chapp">Windows app</span> 1.0.2–1.0.3 <time datetime="2026-12-18">18 Dec 2026</time></h2>
+      <ul>
+        <li>The app can check for updates and install them.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="1.0.1">
+      <h2><span class="chapp">Windows app</span> 1.0.1 <time datetime="2026-12-18">18 Dec 2026</time></h2>
+      <ul>
+        <li>Logos fill their space, without extra white edges.</li>
+        <li>The app shows its version number.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="web" data-versions="1.0.0 1.0.1 1.0.2">
+      <h2><span class="chapp">Website</span> 1.0.0–1.0.2 <time datetime="2026-12-18">18 Dec 2026</time></h2>
+      <ul>
+        <li>First version of the website.</li>
+      </ul>
+    </li>
+    <li class="ch" data-app="desktop" data-versions="1.0.0">
+      <h2><span class="chapp">Windows app</span> 1.0.0 <time datetime="2026-12-18">18 Dec 2026</time></h2>
+      <ul>
+        <li>First version of the Windows app.</li>
+      </ul>
+    </li>
+  </ol>
+  <p><a href="https://github.com/TheProtagon/qr-code-maker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full technical changelog on GitHub</a></p>
+</details>
 <script src="vendor/qrcode.js"></script>
 <script src="qr.js"></script>
 <script src="app.js"></script>

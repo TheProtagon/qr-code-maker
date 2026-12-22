@@ -1,6 +1,6 @@
 # QR code maker: handover
 
-Updated 2026-12-20. The desktop app is at **v2.0.1**, written in Rust + Slint in `desktop/` (see `desktop/README.md`). It checks GitHub Releases for updates and installs only Ed25519-signed installers (`desktop/src/updater.rs`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` runs fully in the browser; web 1.0.9 (service-worker cache `qr-maker-web-1.0.9`) is deployed at https://qrcodemaker-lab.pages.dev and serves the 2.0.1 installer. See `CHANGELOG.md` for what changed in each release.
+Updated 2026-12-22. The desktop app is at **v2.1.0**, written in Rust + Slint in `desktop/` (see `desktop/README.md`). It checks GitHub Releases for updates and installs only Ed25519-signed installers (`desktop/src/updater.rs`; banner with Update now / Later / Skip, plus a Check for updates button; the portable copy gets a Download button instead). The website in `website/` runs fully in the browser; web 1.2.0 (service-worker cache `qr-maker-web-1.2.0`) is deployed at https://qrcodemaker-lab.pages.dev and serves the 2.1.0 installer. See `CHANGELOG.md` for what changed in each release.
 
 **`legacy/python-app/` is the retired Python app (1.0.x, was `Local/`).** Kept for reference: its `qr_core.py` is
 still the reference the Rust tests and the website follow, and its `dist/installer/` (not in git) holds the old

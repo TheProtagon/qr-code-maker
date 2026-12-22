@@ -38,6 +38,9 @@ When you change how a payload is built, add a case to `tests/payload-vectors.jso
 The tabs and forms are built by `app.js` from the schema in `qr.js` (`QRCore.KINDS`), which must match
 `tests/payload-kinds.json` and the desktop app's `src/payload.rs`; `payloads.test.js` checks that too.
 
+The "What's new" list in `index.html` is a short version of `CHANGELOG.md`. Add an entry for every release of the
+website or the desktop app; `changelog.test.js` fails if a version is missing or the summary bar is out of date.
+
 When you change any file, bump `CACHE` in `sw.js` (e.g. `qr-maker-web-1.0.1`) so returning visitors get the new copy. Don't list `index.html` there: Cloudflare redirects it to `/`.
 The Pages project is `qrcodemaker-lab`; `deploy.ps1` doesn't need a `wrangler.jsonc`.
 

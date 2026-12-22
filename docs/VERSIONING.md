@@ -48,7 +48,8 @@ Since 2.0.0 the desktop app is the Rust one in `desktop/` (the 1.0.x Python app 
    to the installer)
 2. `desktop/packaging/installer.iss`: the fallback `#define AppVersion "x.y.z"`
 3. `HANDOVER.md`: the version in the first paragraph
-4. `CHANGELOG.md` (repo root): add a section for the new version at the top
+4. `CHANGELOG.md` (repo root): add a section for the new version at the top, and a short plain-language
+   entry in the "What's new" list in `website/index.html` (the website tests fail if it is missing)
 5. Build with `desktop\packaging\build.ps1` (it also signs the installer with the release key), then
    publish a GitHub release tagged `vx.y.z` with the installer, its `.sig` file and the portable zip
    attached. Without the `.sig`, installed copies won't install the update. The tag must match the Cargo.toml version.

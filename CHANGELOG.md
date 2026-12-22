@@ -6,6 +6,13 @@ service-worker cache number (`web x.y.z`, tag `web-vx.y.z`). Rules for the numbe
 Folder names changed on 2026-12-20 (after 2.0.0): `Rust rewrite/` is now `desktop/`, `Local/` is now
 `legacy/python-app/`, and the Thai guides are in `docs/`. Entries below use the names of their time.
 
+## web 1.2.0 - 2026-12-22
+
+- "What's new" bar under the card: click it to open a short, plain-language version of this file
+  (`<details>` in `index.html`, no script). It links here for the full text.
+- New test: every version in this file must be in that list, and the newest website version must match
+  the service-worker cache. Cache is `qr-maker-web-1.2.0`.
+
 ## 2.1.0 - 2026-12-20
 
 New QR types, a command-line tool and a full test suite.
